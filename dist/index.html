@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#080d1a">
+  <title>字符对决 · XY DUEL</title>
+  <meta name="description" content="八位英雄，三座擂台。选好双方英雄即可开战，支持人机、本地双人、自由练习和七连擂台。">
+  <link rel="icon" href="assets/xy.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="select.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topinner">
+    <button class="brand" data-act="page" data-val="arena" aria-label="字符对决 · 竞技场"><span class="logo" aria-hidden="true"></span>字符对决</button>
+    <nav aria-label="主菜单">
+      <button data-act="page" data-val="arena" aria-current="page"><i data-ico="arena"></i>竞技场</button>
+      <button data-act="page" data-val="heroes"><i data-ico="hero"></i>英雄图鉴</button>
+      <button data-act="page" data-val="shop"><i data-ico="shop"></i>武器商店</button>
+    </nav>
+    <div class="wallet">
+      <span title="金币"><i data-ico="coin"></i><b id="coins"></b></span>
+      <span title="钻石"><i data-ico="diamond"></i><b id="gems"></b></span>
+    </div>
+    <div class="tools">
+      <button data-act="audio" id="audio" title="声音" aria-label="声音"></button>
+      <button data-act="settings" title="游戏设置" aria-label="游戏设置"><i data-ico="settings"></i></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section id="arena" class="selecting" aria-label="竞技场">
+    <div class="cabinet">
+      <div class="showdown" aria-label="对战阵容">
+        <div class="banner team0" id="banner0"></div>
+        <div class="banner team1" id="banner1"></div>
+        <canvas id="versus" width="1600" height="428" aria-hidden="true"></canvas>
+      </div>
+      <div class="stage">
+        <canvas aria-label="双方英雄对决的擂台" id="scene" width="1280" height="522"></canvas>
+        <div class="hud" id="hud"></div>
+      </div>
+      <div class="deck">
+        <section class="roster team0" id="pool0" aria-labelledby="role0"></section>
+        <div class="skills first" id="skills0"></div>
+        <div class="controls" id="controls"></div>
+        <div class="skills second" id="skills1"></div>
+        <section class="roster team1" id="pool1" aria-labelledby="role1"></section>
+      </div>
+      <div class="stud tl"></div><div class="stud tr"></div><div class="stud bl"></div><div class="stud br"></div>
+    </div>
+    <div class="lower">
+      <div id="guide"></div>
+      <div class="utilities">
+        <button data-act="film" class="film-link"><i data-ico="film"></i>宣传片</button>
+        <button data-act="help"><i data-ico="keyboard"></i>操作说明</button>
+        <button data-act="classic" id="classic"><i data-ico="terminal"></i><span>经典模式</span></button>
+        <button data-act="fullscreen" id="full" title="全屏" aria-label="全屏"><i data-ico="full"></i></button>
+      </div>
+    </div>
+  </section>
+  <section id="book" hidden></section>
+</main>
+<template id="cinema"><video aria-label="《字符对决》宣传片 · 那一剑" controls playsinline preload="metadata" src="assets/readln.mp4"></video></template>
+<div id="overlay" hidden><div role="dialog" aria-modal="true" aria-labelledby="title" id="dialog"></div></div>
+<div id="notice" role="status" hidden></div>
+<script src="data.js"></script>
+<script src="arena.js"></script>
+<script src="magic.js"></script>
+<script src="paint.js"></script>
+<script src="icons.js"></script>
+<script src="sound.js"></script>
+<script src="select.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
