@@ -31,7 +31,16 @@ const Art = (() => {
     c.fillStyle=color;c.fillText(text,x,y);c.restore();
   }
   const magic=makeMagic({poly,box,line,circle,shine,glow,ink,gold,white});
+  const extra=typeof makeExtra==='function'&&makeExtra({poly,box,line,circle,shine,glow,ink,gold,white});
   const glyph={
+    C:['0011111111100','0111111111110','1111111111111','1111000001111','1111000000000','1111000000000','1111000000000','1111000000000','1111000001111','1111111111111','0111111111110','0011111111100'],
+    M:['1111000001111','1111100011111','1111100011111','1111110111111','1111111111111','1110111110111','1110011100111','1110001000111','1110000000111','1110000000111','1110000000111','1110000000111'],
+    P:['1111111111100','1111111111110','1111111111111','1111000001111','1111000001111','1111111111111','1111111111110','1111111111100','1111000000000','1111000000000','1111000000000','1111000000000'],
+    K:['1111000001111','1111000011110','1111000111100','1111001111000','1111011110000','1111111100000','1111111100000','1111011110000','1111001111000','1111000111100','1111000011110','1111000001111'],
+    B:['1111111111100','1111111111110','1111000001111','1111000001111','1111100011110','1111111111100','1111111111110','1111000001111','1111000001111','1111000001111','1111111111110','1111111111100'],
+    D:['1111111111000','1111111111100','1111111111110','1111000011111','1111000001111','1111000001111','1111000001111','1111000001111','1111000011111','1111111111110','1111111111100','1111111111000'],
+    H:['1111000001111','1111000001111','1111000001111','1111000001111','1111111111111','1111111111111','1111111111111','1111000001111','1111000001111','1111000001111','1111000001111','1111000001111'],
+    Z:['1111111111111','1111111111111','1111111111111','0000000111110','0000001111100','0000011111000','0001111100000','0011111000000','0111110000000','1111111111111','1111111111111','1111111111111'],
     A:['0000111110000','0001111111000','0011110111100','0011100011100','0111100011110','0111000001110','0111111111110','1111111111111','1111111111111','1111000001111','1111000001111','1111000001111'],
     F:['1111111111111','1111111111111','1111111111111','1111000000000','1111000000000','1111111111100','1111111111100','1111111111100','1111000000000','1111000000000','1111000000000','1111000000000'],
     R:['1111111111100','1111111111110','1111111111111','1111000001111','1111000001111','1111111111110','1111111111100','1111111111000','1111001111100','1111000111100','1111000011110','1111000001111'],
@@ -42,6 +51,8 @@ const Art = (() => {
     T:['1111111111111','1111111111111','1111111111111','1111111111111','0000111110000','0000111110000','0000111110000','0000111110000','0000111110000','0000111110000','0000111110000','0000111110000']
   };
   const caches={};
+  const silhouettes=new WeakMap();
+  const behindActor=e=>e.type==='trail'||e.type==='rewind'||e.type==='repel';
   function letter(h){
     if(caches[h.id])return caches[h.id];
     const sheet=document.createElement('canvas');sheet.width=102;sheet.height=102;
@@ -99,6 +110,7 @@ const Art = (() => {
   function weapon(c,h,w,angle=0,pull=0){
     c.save();c.rotate(angle);c.lineJoin='miter';c.miterLimit=3;
     const color=w.color||h.tint,trim=w===XY.gear[2]?'#fff9a3':gold;
+    if(h.index>=8){extra.arms(c,h,color,trim,XY.gear.indexOf(w));c.restore();return;}
     if(h.index>=4){
       magic.arms(c,h,color,trim,XY.gear.indexOf(w));c.restore();return;
     }
@@ -146,7 +158,7 @@ const Art = (() => {
     line(c,[x-10,y+15,x+10,y+15,x,y+25],ink,6,true);
     poly(c,[x-9,y+15,x+9,y+15,x,y+24],color,null);
   }
-  function actor(c,a,t,mode,classic,dead){
+  function actor(c,a,t,mode,classic,dead,human){
     const {h,x,y,dir}=a,step=Math.sin(t*18),bob=Math.round(a.move?Math.abs(step)*5:Math.sin(3*t+a.side)*2.6),air=G-y;
     const base=y-45+bob,alpha=a.safe>0?.65:1;
     c.save();
@@ -154,8 +166,12 @@ const Art = (() => {
       glow(c,x,G-2,93,h.tint+'ac',.18);circle(c,x,G,Math.max(28,61-air*.18),'#04112dcc',1,.16);
       c.save();c.globalAlpha=.68;c.strokeStyle=h.tint;c.lineWidth=2;c.beginPath();c.ellipse(x,G-1,62,9,0,0,tau);c.stroke();c.restore();
     }
+    if(human){
+      glow(c,x,base-10,95,h.tint+'38');
+      Humans.draw(c,a,t,dead,weapon);
+    }
     c.globalAlpha=alpha;c.translate(Math.round(x),Math.round(base));
-    if(dead){c.rotate(1.57*dir);c.scale(.9,.8);c.globalAlpha=.58;}
+    if(dead&&!human){c.rotate(1.57*dir);c.scale(.9,.8);c.globalAlpha=.58;}
     if(classic){
       txt(c,h.id,0,2,74,h.tint,'Press',0);
       const rows=XY.glyphs(h.id,XY.gear.indexOf(a.w));
@@ -163,6 +179,17 @@ const Art = (() => {
       rows.forEach((row,j)=>txt(c,row,42+a.anim*60,(j-1)*21,20,a.w.color||h.tint,'monospace',0,'left'));
       c.restore();
       if(a.guard||a.shield)txt(c,'[     ]',0,0,36,'#fff','monospace',0);
+    }else if(human){
+      if(!dead&&(a.guard||a.shield>0)){
+        c.save();c.translate(0,-13);c.scale(1,1.14);
+        glow(c,0,0,85,h.tint+'66');
+        circle(c,0,0,64,'#80c8ff24');
+        for(const [col,width] of [[h.tint,8],['#faffff',3]]){
+          c.strokeStyle=col;c.lineWidth=width;c.beginPath();
+          c.arc(0,0,65,(dir===1?0:PI)-1.24,(dir===1?0:PI)+1.24);c.stroke();
+        }
+        c.restore();
+      }
     }else{
       if(a.guard||a.shield>0){
         glow(c,0,0,80,h.tint+'88');
@@ -194,12 +221,13 @@ const Art = (() => {
       c.restore();
       if(!a.anim&&Math.cos(t*3)>.89)shine(c,dir*(h.id==='Y'?74:94),h.id==='Y'?-25:-39,Math.round((Math.cos(t*3)-.88)*88),white);
     }
+    if(extra&&!dead)extra.aura(c,a,t);
     if(!classic)magic.aura(c,a,t);
     else if(a.mirror||a.burn||a.ice||a.chill||a.notes)txt(c,a.mirror?'REFLECT':a.burn?'FIRE':a.ice?'FROZEN':a.chill?'SLOW':'+'.repeat(a.notes),0,51,12,h.tint,'Press',0);
     c.restore();
     if(!dead){
-      tag(c,x,base-89,a.side?(mode===2?'BOT':mode===1?'2P':'CPU'):'1P',a.side?'#ff827a':'#66eeff');
-      if(a.combo>=2&&a.comboTime>0)txt(c,a.combo+' HIT',clamp(x,105,W-105),Math.max(120,base-132),17,'#ffe05e','Press',5);
+      tag(c,x,human?y-163:base-89,a.side?(mode===2?'BOT':mode===1?'2P':'CPU'):'1P',a.side?'#ff827a':'#66eeff');
+      if(a.combo>=2&&a.comboTime>0)txt(c,a.combo+' HIT',clamp(x,105,W-105),Math.max(104,human?y-203:base-132),17,'#ffe05e','Press',5);
     }
   }
   function vs(c,t){
@@ -221,7 +249,8 @@ const Art = (() => {
   function missile(c,s,classic){
     const color=s.owner.h.tint,k=s.type;
     c.save();c.translate(s.x,s.y);c.scale(s.dir,1);c.rotate(Math.atan2(s.vy,Math.abs(s.vx)));
-    if(classic)txt(c,k==='arc'||k==='wave'?')))':'--->',0,0,33,color,'monospace',0);
+    if(s.extra)extra.missile(c,s);
+    else if(classic)txt(c,k==='arc'||k==='wave'?')))':'--->',0,0,33,color,'monospace',0);
     else{
       glow(c,0,0,s.radius+48,color+'be');
       for(let i=0;i<5;i++)box(c,-32-(i*41+Math.floor(s.age*370))%100,(i*23)%35-17,i*6+11,3,color);
@@ -246,6 +275,7 @@ const Art = (() => {
   function warning(c,z,classic){
     const {type,x,radius:r,start,age}=z,p=clamp(age/start,0,1);
     c.save();c.translate(x,G);
+    if(z.extra){extra.windup(c,z,p);c.restore();return;}
     if(classic)txt(c,'!'.repeat(Math.round(r/5)),0,8,18,'#ff5555','monospace',0);
     else{
       circle(c,0,0,r,'#fc45474a',1,.16);
@@ -265,14 +295,28 @@ const Art = (() => {
     }
     c.restore();
   }
-  function effect(c,e,classic){
+  function effect(c,e,classic,cast){
     const p=e.age/e.duration,k=e.type,f=1-p;
     c.save();c.translate(e.x,e.y);c.globalAlpha=clamp(f*2,0,1);
+    if(e.extra){extra.effect(c,e,p);c.restore();return;}
     if(k==='text'||k==='call'){
+      if(cast)c.translate(0,-35);
       txt(c,e.text,0,-p*52,k==='call'?32:25,e.color,'Fusion',5);
     }else if(k==='trail'){
       c.globalAlpha=f*.42;
-      if(!classic)c.drawImage(letter(e.h),-51,-90);
+      if(cast){
+        // Snapshot each pose once. A mirror match can have two identical heroes
+        // dashing past each other at the same time, in opposite directions.
+        let stamp=silhouettes.get(e);
+        if(!stamp){
+          const a=cast.f[e.side]||cast.f.find(f=>f.h===e.h);
+          stamp=document.createElement('canvas');stamp.width=368;stamp.height=300;
+          const ctx=stamp.getContext('2d');ctx.translate(176,224-e.y);
+          Humans.draw(ctx,{...a,...e,x:0,flash:0,safe:0},cast.time-e.age,false,weapon);
+          silhouettes.set(e,stamp);
+        }
+        c.drawImage(stamp,-176,-224);
+      }else if(!classic)c.drawImage(letter(e.h),-51,-90);
       else txt(c,e.h.id,0,-42,46,e.h.tint,'Press');
     }else if(k==='dust'||k==='spark'){
       const dust=k==='dust',size=e.size||1;
@@ -330,6 +374,22 @@ const Art = (() => {
       txt(c,stars,W/2,G+42,20,'#999','monospace',0);
       return;
     }
+    if(m.stage===3||m.stage===4){
+      const sky=m.stage===4;
+      for(let i=0;i<58;i++){
+        const x=(i*971+48*t+Math.cos(i+t)*17)%1340-30;
+        const y=(i*503+t*(sky?12:27)+8*Math.sin(i+t))%445;
+        c.globalAlpha=.52+.35*Math.sin(t*2+i);
+        if(sky){
+          if(i%7===0)line(c,[x-53,y-18,x,y],'#b785ff77',2);
+          shine(c,x,y,i%5+2,i%2?'#f3ceff':'#badeff');
+        }else{
+          box(c,x,y,6,3,'#fff4a9');
+          box(c,x-3,y+Math.round(Math.sin(i+t*3)*3),5,3,i%2?'#acfa70':'#ffbf40');
+        }
+      }
+      c.globalAlpha=1;return;
+    }
     if(m.stage===1||m.stage===2){
       const snow=m.stage===2;
       for(let i=0;i<91;i++){
@@ -359,7 +419,7 @@ const Art = (() => {
     c.globalAlpha=1;
   }
   function render(c,m,options){
-    const t=m.time,classic=options.classic;
+    const t=m.time,classic=options.classic,human=!classic&&options.form==='human';
     c.clearRect(0,0,W,H);c.save();c.imageSmoothingEnabled=false;
     if(options.shake&&m.shake>0)c.translate(Math.round(m.shake*Math.sin(t*223)),Math.round(m.shake*.68*Math.sin(t*197)));
     background(c,t,classic,m,options);
@@ -368,10 +428,10 @@ const Art = (() => {
       else vs(c,t);
     }
     for(const z of m.zones)warning(c,z,classic);
-    for(const e of m.fx)if(e.type==='trail')effect(c,e,classic);
-    for(const a of m.f)actor(c,a,t,m.mode,classic,a.hp<=0);
+    for(const e of m.fx)if(behindActor(e))effect(c,e,classic,human?m:null);
+    for(const a of m.f)actor(c,a,t,m.mode,classic,a.hp<=0,human);
     for(const s of m.shots)missile(c,s,classic);
-    for(const e of m.fx)if(e.type!=='trail')effect(c,e,classic);
+    for(const e of m.fx)if(!behindActor(e))effect(c,e,classic,human?m:null);
     c.restore();
     if(m.state==='count'||m.banner>0||m.state==='break'){
       const which=m.state==='break'?(m.lastWinner<0?'DRAW':m.timer?'K.O.':'TIME'):m.state==='count'?String(Math.ceil(m.left/.8)):'FIGHT!';
