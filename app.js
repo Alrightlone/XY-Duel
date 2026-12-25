@@ -47,6 +47,7 @@
     }
   }
   function switchForm(){
+    if(p.classic)SelectScreen.settle();
     p.form=p.classic||p.form==='letter'?'human':'letter';
     p.classic=false;
     save();
@@ -153,6 +154,7 @@
     start();
   }
   function init(start=false){
+    SelectScreen.cancelAll();
     if(!start&&trial){Object.assign(p,trial);trial=null;storyBattle=null;}
     Sound.stop();menu='';prevState='';releaseAll();
     XY.normalizePicks(p);
@@ -167,8 +169,10 @@
     if(start||p.classic)Art.render(c,match,p);
   }
   function pickHero(team,id,fromKeys=false){
-    if(playing()||page!=='arena'||!XY.selectHero(p,team,id))return;
-    const cursor=document.activeElement?.classList.contains('face');
+    if(playing()||page!=='arena')return;
+    SelectScreen.override(p,team,id);
+    if(!XY.selectHero(p,team,id))return;
+    const cursor=document.activeElement?.closest('#pool'+team+' .face');
     save();
     match=new Battle.Match(storyBattle?{...p,story:storyBattle}:p,signal);
     SelectScreen.draw(p,{player,portrait,skillArt});
@@ -178,6 +182,7 @@
   }
   function start(){
     if(page!=='arena')go('arena');
+    SelectScreen.settle();
     if(!playing()){Sound.unlock();init(true);document.activeElement?.blur();window.scrollTo(0,0);}
   }
   function signal(event,m){
@@ -188,6 +193,7 @@
   function frame(now){
     const elapsed=last?Math.min((now-last)/1000,.08):0;last=now;
     if(page==='arena'&&!document.hidden&&modal!=='film'&&!match.paused&&match.state!=='result'){
+      if(match.state==='idle')SelectScreen.updateRolls(now);
       if(match.state==='idle'&&!p.classic){
         if(now-lastHud>=1000/24){SelectScreen.animate(now/1000);lastHud=now;}
         requestAnimationFrame(frame);
@@ -205,7 +211,7 @@
   }
   function go(where,finished=null){
     if(playing()&&where!==page){pause();return;}
-    if(page!==where){page=where;menu='';window.scrollTo(0,0);}
+    if(page!==where){SelectScreen.cancelAll();page=where;menu='';window.scrollTo(0,0);}
     $('arena').hidden=page!=='arena';$('story').hidden=page!=='story';$('book').hidden=!['heroes','shop'].includes(page);
     for(const nav of $$('nav button')){
       if(nav.dataset.val===page)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
@@ -216,6 +222,7 @@
     }else if(page!=='arena')renderBook();else if(!playing())init();
   }
   function open(type,title,body,opts={}){
+    SelectScreen.cancelAll();
     if(!modal)prevFocus=document.activeElement;
     if(playing()&&!match.paused){releaseAll();match.pause(true);Sound.stop();pausedByModal=true;}
     modal=type;$('dialog').className=type;
@@ -393,7 +400,7 @@
     if(menu&&act!=='menu'){menu='';if(!playing())controls();}
     if(!button||button.disabled)return;
     if(modal&&!$('dialog').contains(button))return;
-    Sound.unlock();if(!['skill','move','audio','film'].includes(act)&&modal!=='film')Sound.play('click');
+    Sound.unlock();if(!['skill','move','audio','film','shuffle'].includes(act)&&modal!=='film')Sound.play('click');
     switch(act){
       case 'page':
         if(playing()){pause();break;}
@@ -407,7 +414,9 @@
         for(const btn of $$('nav button')){if(btn.dataset.val===page)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current');}
         window.scrollTo(0,0);start();break;
       case 'pick':pickHero(+button.dataset.side,val);break;
-      case 'shuffle':pickHero(n,SelectScreen.randomPick(p,n));break;
+      case 'shuffle':
+        if(e.detail)button.blur();
+        SelectScreen.shuffle(p,n,{portrait,skillArt,pickHero});break;
       case 'cycle':
         p.stage=(p.stage+XY.stages.length+n)%XY.stages.length;
         save();controls();hud();
@@ -425,7 +434,7 @@
       case 'film':watch();break;
       case 'help':showHelp();break;
       case 'form':switchForm();break;
-      case 'classic':p.classic=!p.classic;save();Art.render(c,match,p);break;
+      case 'classic':SelectScreen.settle();p.classic=!p.classic;save();Art.render(c,match,p);break;
       case 'fullscreen':full();break;
       case 'audio':case 'toggle':{
         const k=act==='audio'?'audio':val;
@@ -495,7 +504,7 @@
       const focus=document.activeElement;
       const action=focus?.dataset?.act;
       if((e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space')&&
-         (focus?.tagName!=='BUTTON'||['pick','shuffle','cycle','form','start'].includes(action))){
+         (focus?.tagName!=='BUTTON'||['pick','cycle','form','start'].includes(action))){
         e.preventDefault();if(!e.repeat)start();
       }
       return;

@@ -159,7 +159,7 @@ body:not(.classic) .team1 .face .portrait{transform:scaleX(-1)}
   .playing #arena .live-count b{font-size:clamp(11px,3.7cqw,19px);white-space:nowrap}
   .playing #arena .stick,.playing #arena .skills{touch-action:none;position:relative;display:block;grid-row:2;aspect-ratio:1}
   .playing #arena .stick{grid-column:1;width:var(--pad)}
-  .playing #arena .skills{grid-column:2;width:var(--action)}
+  .playing #arena .skills{grid-column:2;width:var(--action);height:var(--action)}
   .playing #arena #stick1,.playing #arena #skills1{grid-row:3}
   .playing:not(.duo) #arena #stick1,.playing:not(.duo) #arena #skills1{display:none}
   .stick{
@@ -185,12 +185,22 @@ body:not(.classic) .team1 .face .portrait{transform:scaleX(-1)}
     transform:translate(var(--dx,0%),var(--dy,0%));transition:transform .1s
   }
   .stick.held i{transition:none}
-  .playing #arena .ability{position:absolute;gap:0;display:block;width:35%;aspect-ratio:1;left:50%;top:50%;translate:-50% -50%;border-radius:50%}
-  .playing #arena .ability:first-child{top:78%;width:42%}
+  /* WebKit can feed the padded icon's intrinsic height back into its button
+     on each cooldown change. Only the pad determines the hit area. */
+  .playing #arena .ability{
+    --diameter:35%;width:var(--diameter);height:var(--diameter);min-height:0;
+    position:absolute;left:50%;top:50%;translate:-50% -50%;transform:none;
+    display:block;margin:0;appearance:none;-webkit-appearance:none;border-radius:50%
+  }
+  .playing #arena .ability:first-child{top:78%;--diameter:42%}
   .playing #arena .ability:nth-child(2){left:17.5%}
   .playing #arena .ability:nth-child(3){left:82.5%}
   .playing #arena .ability:nth-child(4){top:18%}
-  .playing #arena .tile{width:100%;border-radius:50%;padding:2px;box-shadow:0 0 0 2px #040a19,0 3px 0 2px #040817,0 0 12px #397cff24}
+  .playing #arena .tile{
+    position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto;padding:0;pointer-events:none;
+    border-radius:50%;overflow:hidden;transform:none;transition:box-shadow .09s;
+    box-shadow:0 0 0 2px #040a19,0 3px 0 2px #040817,0 0 12px #397cff24
+  }
   .playing #arena .art,.playing #arena .cool{border-radius:50%}
   .playing #arena .cool{font-size:calc(var(--action)*.145);padding-bottom:10%}
   .playing #arena .sname{
@@ -200,7 +210,7 @@ body:not(.classic) .team1 .face .portrait{transform:scaleX(-1)}
   }
   .playing #arena .ability:first-child .sname{color:#88eeff}
   .playing #arena .ability:last-child .sname{color:#ffdf7e;border-color:#896236}
-  .playing #arena .ability.held .tile,.playing #arena .tile.firing{transform:scale(.94);box-shadow:0 0 0 2px #fff3a5,0 0 14px #fcc532b8}
+  .playing #arena .ability.held .tile,.playing #arena .tile.firing{box-shadow:0 0 0 2px #fff3a5,0 0 14px #fcc532b8}
   .playing #arena .lower{justify-content:center}
   .playing .utilities{margin:0}
   .playing #arena .shortcuts{display:none}
@@ -245,16 +255,16 @@ body:not(.classic) .team1 .face .portrait{transform:scaleX(-1)}
   .playing #arena .controls .shape .ico{font-size:11px}
   .playing #arena .stick{grid-row:1;grid-column:1;justify-self:start;margin-left:2.7cqw}
   .playing #arena .skills{grid-row:1;grid-column:3;justify-self:end;margin-right:2.7cqw}
-  .playing #arena .ability{width:37%}
-  .playing:not(.duo) #arena .ability{width:40%}
+  .playing #arena .ability{--diameter:37%}
+  .playing:not(.duo) #arena .ability{--diameter:40%}
   .playing:not(.duo) #arena .ability:nth-child(2){left:8%}
   .playing:not(.duo) #arena .ability:nth-child(3){left:92%}
   .playing:not(.duo) #arena .skills{margin-right:4.4cqw}
   .playing #arena .ability:last-child{top:19%}
-  .playing #arena .ability:first-child{width:43%}
+  .playing #arena .ability:first-child{--diameter:43%}
   .playing #arena .sname{font-size:clamp(10px,calc(var(--action)*.084),14px);padding:1px 2px}
   .playing.duo #arena .deck{grid-template-columns:1fr 1fr 14% 1fr 1fr;gap:.8cqw;padding-inline:1.5cqw}
-  .playing.duo #arena .stick,.playing.duo #arena .skills{margin:0;justify-self:center;width:min(var(--action),18.4cqw)}
+  .playing.duo #arena .stick,.playing.duo #arena .skills{margin:0;justify-self:center;width:min(var(--action),18.4cqw);height:min(var(--action),18.4cqw)}
   .playing.duo #arena #stick1{grid-area:1/4}
   .playing.duo #arena #skills1{grid-area:1/5}
   .playing.duo #arena #skills0{grid-area:1/2}

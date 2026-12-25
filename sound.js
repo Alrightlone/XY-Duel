@@ -17,6 +17,12 @@ const Sound=(()=>{
   }
   function play(name,skill){
     if(!enabled)return;
+    if(name==='roll'){note(570+skill*34,320,.045,.145,'triangle');return;}
+    if(name==='lock-in'){
+      note(154,46,.18,.44,'triangle');
+      [659,988,1318].forEach((f,j)=>note(f,f,.18,.115,'square',j*.043));
+      return;
+    }
     if(name==='counter'){note(1930,1260,.18,.13);note(295,84,.25,.63,'triangle');return;}
     if(name==='swallow'){note(400,49,.23,.31,'sine');return;}
     if(skill?.k>0){

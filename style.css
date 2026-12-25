@@ -89,6 +89,7 @@ main.wrap{padding-block:var(--gap) 15px}
 .ability{display:flex;flex-direction:column;gap:.72cqw;align-items:center;min-width:0;font-weight:550;text-shadow:0 2px 0 #080e16;font-size:clamp(14px,1.31cqw,20px);color:#dce6f8;touch-action:none}
 .tile{display:block;width:5.55cqw;aspect-ratio:1;position:relative;padding:2px;background:var(--accent);box-shadow:0 0 0 2px #070e1d,0 3px 0 2px #070c18,inset 0 2px #ffffff54;transition:transform .14s}
 .art{display:block;background-image:url("assets/skills.webp");background-size:418% 426%;background-position:var(--ix) var(--iy);width:100%;height:100%;aspect-ratio:1;image-rendering:pixelated;border:2px solid #060916}
+.tile>.art{position:absolute;inset:2px;width:auto;height:auto;aspect-ratio:auto}
 .ability:last-child .tile{background:#d3a254}
 .ability:hover .tile,.ability.held .tile,.tile.firing{background:#ffe381;transform:translateY(-3px);box-shadow:0 0 0 2px #0a1221,0 0 15px #ffcd5b61}
 .ability:hover .sname{color:#ffe395}
