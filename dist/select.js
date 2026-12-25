@@ -7,6 +7,8 @@ const SelectScreen=(()=>{
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const directions=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']];
   const previous=['',''];
+  const rolls=[null,null];
+  const paintingClass=h=>['','second-page','third-page','fourth-page'][Math.floor(h.index/4)];
   let ratio=1;
   const observer=new ResizeObserver(([entry])=>{
     const {width,height}=entry.contentRect;
@@ -53,7 +55,7 @@ const SelectScreen=(()=>{
       root.style.setProperty('--hx',slot%2*100+'%');
       root.style.setProperty('--hy',Math.floor(slot/2)*100+'%');
       root.style.setProperty('--mhx',slot%2?'85%':'12%');
-      root.innerHTML=`<div class="painting ${['','second-page','third-page','fourth-page'][Math.floor(h.index/4)]}${animate?' changing':''}"></div>
+      root.innerHTML=`<div class="painting ${paintingClass(h)}${animate?' changing':''}"></div>
         <div class="banner-shade"></div>
         <div class="identity">
           <button class="hero-name" data-act="choose" data-val="${i}" title="查看${h.name}图鉴">
@@ -75,7 +77,10 @@ const SelectScreen=(()=>{
       root.innerHTML=`<div class="pool-header">
           <h2 id="role${i}"><b>${team}</b>${label}</h2>
           <span class="rule"></span>
-          <button class="shuffle" data-act="shuffle" data-val="${i}" aria-label="为${team}随机选择英雄">${icon('die')}随机</button>
+          <button class="shuffle" data-act="shuffle" data-val="${i}" aria-label="为${team}随机选择英雄">
+            ${icon('die')}<span>随机</span><i class="fast" aria-hidden="true"></i>
+          </button>
+          <span class="roll-result" role="status"></span>
         </div>
         <div class="faces" role="group" aria-labelledby="role${i}">
           ${roster.map(h=>`<button class="face" data-act="pick" data-side="${i}" data-val="${h.id}" aria-label="${team} · ${h.id} ${h.name}" title="${h.id} · ${h.name}">
@@ -136,9 +141,117 @@ const SelectScreen=(()=>{
     }
   }
   function randomPick(p,i){
-    const options=roster.filter(h=>h.id!==p.picks[i]&&(p.mode!==3||h.id!==p.picks[1-i]));
+    const options=roster.filter(h=>h.id!==p.picks[i]&&
+      (p.mode!==3||(h.id!==p.picks[1-i]&&h.id!==rolls[1-i]?.target)));
     return options[Math.floor(Math.random()*options.length)].id;
   }
+  // A continuous circuit of neighbouring portraits in each layout. Rotate it
+  // so the independently drawn hero is always the last stop.
+  function route(faces,target,i){
+    const cols=getComputedStyle(faces).gridTemplateColumns.split(' ').length;
+    const path=cols===6
+      ?[0,1,2,3,4,5,11,10,15,14,9,8,13,12,7,6]
+      :[0,1,2,3,7,11,15,14,13,12,8,9,10,6,5,4];
+    if(i)path.reverse();
+    const cut=path.indexOf(byId[target].index)+1;
+    return path.slice(cut).concat(path.slice(0,cut)).map(j=>roster[j]);
+  }
+  function buildReel(r,portrait,skillArt){
+    const {i,path,classic}=r,last=path.at(-1),el=document.createElement('div');
+    el.className='reel team'+i;
+    el.setAttribute('aria-hidden','true');
+    // Use the small portraits already visible on the grid. Fetch the final
+    // banner and skills behind the opaque reel while the portraits are moving.
+    const cards=[...path.slice(1,4).reverse(),...path,...path.slice(0,3)];
+    el.innerHTML=`<div class="reel-art"><div class="painting ${paintingClass(last)}"></div>${skillArt(last,0)}</div>
+      <div class="reel-window">
+        <div class="reel-strip">${cards.map((h,j)=>`<div class="reel-card" style="transform:translateX(${(i?1:-1)*(j-3)*100}%)">
+          ${portrait(h)}<span class="reel-name"><b>${h.id}</b>${h.name}</span>
+        </div>`).join('')}</div>
+        <div class="reel-sight"></div>
+      </div><i class="reel-speed"></i>`;
+    (classic?document.querySelector('#arena .stage'):$('banner'+i)).append(el);
+    r.el=el;r.strip=el.querySelector('.reel-strip');
+  }
+  function shuffle(p,i,{portrait,skillArt,pickHero}){
+    if(rolls[i])return;
+    const pool=$('pool'+i),faces=pool.querySelector('.faces');
+    const target=randomPick(p,i),path=route(faces,target,i);
+    const r=rolls[i]={i,target,classic:p.classic,pool,faces,path,pickHero,
+      button:pool.querySelector('.shuffle'),cells:path.map(h=>faces.children[h.index]),
+      start:performance.now(),reduced:reduce.matches,at:-1};
+    pool.querySelector('.roll-result').textContent='';
+    pool.classList.add('rolling');
+    r.button.setAttribute('aria-disabled','true');
+    r.button.querySelector('span').textContent='抽取';
+    if(!r.reduced){
+      buildReel(r,portrait,skillArt);
+      r.cursor=document.createElement('i');r.cursor.className='roll-cursor';
+      faces.append(r.cursor);
+      measure(r);
+      r.observer=new ResizeObserver(()=>measure(r));r.observer.observe(faces);
+    }
+    slide(r,0);
+  }
+  function measure(r){
+    r.positions=r.cells.map(el=>[el.offsetLeft,el.offsetTop]);
+    r.cursor.style.width=r.cells[0].offsetWidth+'px';
+    r.cursor.style.height=r.cells[0].offsetHeight+'px';
+  }
+  function slide(r,t){
+    // Ease out over the last few faces. The strip, cursor and sound use one
+    // clock so frames skipped on a slower phone never delay the reveal.
+    const pos=(r.path.length-1)*(1-(1-t)**1.9);
+    const index=r.reduced?Math.floor(t*4)*4:Math.round(pos);
+    if(r.at!==index){
+      r.cells[r.at]?.classList.remove('passing');
+      r.at=index;
+      r.cells[index].classList.add('passing');
+      if(!r.reduced)Sound.play('roll',index);
+    }
+    if(r.reduced)return;
+    r.strip.style.transform=`translate3d(${pos*100*(r.i?-1:1)}%,0,0)`;
+    const j=Math.floor(pos),[x,y]=r.positions[j],[nx,ny]=r.positions[j+1]||r.positions[j];
+    r.cursor.style.transform=`translate3d(${x+(nx-x)*(pos-j)}px,${y+(ny-y)*(pos-j)}px,0)`;
+  }
+  function cancel(i){
+    const r=rolls[i];if(!r)return;
+    rolls[i]=null;
+    r.observer?.disconnect();r.cursor?.remove();r.el?.remove();
+    r.cells[r.at]?.classList.remove('passing');
+    r.pool.classList.remove('rolling');
+    r.button.removeAttribute('aria-disabled');
+    r.button.querySelector('span').textContent='随机';
+  }
+  function cancelAll(){cancel(0);cancel(1);}
+  function override(p,i,id){
+    cancel(i);
+    if(p.mode===3&&(id===p.picks[1-i]||id===rolls[1-i]?.target))cancel(1-i);
+  }
+  function finish(i,reveal){
+    const r=rolls[i];if(!r)return;
+    cancel(i);
+    r.pickHero(i,r.target,document.activeElement===r.button);
+    const h=byId[r.target];
+    r.pool.querySelector('.roll-result').textContent='抽中 '+h.id+' '+h.name;
+    if(!reveal)return;
+    Sound.play('lock-in');
+    if(r.reduced)return;
+    const face=r.cells.at(-1);
+    face.animate([{transform:'scale(.93)'},{transform:'scale(1.09)',offset:.36},{transform:'scale(1)'}],270);
+    const flare=document.createElement('i');
+    flare.className='roll-flare team'+i;
+    (r.classic?document.querySelector('#arena .stage'):$('banner'+i)).append(flare);
+    flare.addEventListener('animationend',()=>flare.remove(),{once:true});
+  }
+  function updateRolls(now){
+    for(const r of rolls){
+      if(!r)continue;
+      const t=Math.max(0,now-r.start)/(r.reduced?380:1350);
+      if(t>=1)finish(r.i,true);else slide(r,t);
+    }
+  }
+  function settle(){finish(0,false);finish(1,false);}
   function animate(t){if(!reduce.matches)versus(t);}
-  return {draw,hints,animate,mapButton,navigate,randomPick};
+  return {draw,hints,animate,mapButton,navigate,shuffle,updateRolls,settle,override,cancelAll};
 })();
