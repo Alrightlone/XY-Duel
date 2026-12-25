@@ -15,7 +15,26 @@ const Sound=(()=>{
     v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+.006);v.gain.exponentialRampToValueAtTime(.0001,t+duration);
     o.connect(v);v.connect(gain);o.start(t);o.stop(t+duration+.01);
   }
-  function play(name){
+  function play(name,skill){
+    if(!enabled)return;
+    if(name==='counter'){note(1930,1260,.18,.13);note(295,84,.25,.63,'triangle');return;}
+    if(name==='swallow'){note(400,49,.23,.31,'sine');return;}
+    if(skill?.k>0){
+      // Time, metal, gates, strings, fists, water, blossoms and gravity.
+      // Short gestures leave room for the impact and guard cues.
+      const tone={
+        C:[1480,740,'square'],M:[161,47,'sawtooth'],P:[422,1296,'sine'],K:[880,340,'triangle'],
+        B:[214,52,'triangle'],D:[311,87,'sine'],H:[660,990,'triangle'],Z:[196,41,'sawtooth']
+      }[skill.id];
+      if(tone){
+        const [a,b,wave]=tone,ult=skill.k===3;
+        const reversed=skill.id==='C'&&skill.k===2;
+        note(reversed?b:a,reversed?a:b,ult?.46:.22,.17,wave);
+        note(b*1.5,b,ult?.36:.13,.15,'sine',.09);
+        if(ult)note(120,36,.45,.43,'triangle',.12);
+        if(!ult)return;
+      }
+    }
     const sounds={click:[690,855,.078,.3],count:[460,440,.16,.52],go:[740,990,.42,.6],hit:[146,35,.23,.91,'sawtooth'],
       block:[1190,525,.17,.32],jump:[193,447,.21,.19],arrow:[1017,207,.12,.15,'sawtooth'],swing:[505,52,.13,.31,'triangle'],
       dash:[730,113,.23,.26,'sawtooth'],slam:[129,31,.48,.94,'sawtooth'],ult:[166,890,.54,.34],ko:[224,44,.75,.6],time:[600,300,.6,.4]};

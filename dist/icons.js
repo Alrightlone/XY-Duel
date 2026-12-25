@@ -1,6 +1,7 @@
 'use strict';
 const icon=(()=>{
   const paths={
+    story:'<path fill="currentColor" d="M1 3h2V2h5v1h1v1h1V3h1V2h5v1h2v13h-7v1H8v-1H1z"/><path fill="#131c35" d="M3 4h4v1h1v9H7v-1H3zM16 4h-4v1h-1v9h1v-1h4z"/><path fill="currentColor" d="M4 6h3v1H4zM4 9h3v1H4zM12 6h3v1h-3zM12 9h3v1h-3z"/>',
     arena:'<path fill="currentColor" d="M1 1h4v1h1v1h1v1h1v1h1v1h1V5h1V4h1V3h1V2h1V1h4v4h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h2V9h2v3h-1v1h-1v1h2v1h2v3h-3v-2h-1v-2h-1v1h-1v1H9v-2h2v-2H8v2h2v2H7v-1H6v-1H5v2H4v2H1v-3h2v-1h2v-1H4v-1H3V9h2v2h2v-1H6V9H5V8H4V7H3V6H2V5H1Z"/><path fill="#0a1120" d="M3 3h2v2H3zM5 5h2v2H5zM7 7h2v2H7zM14 3h2v2h-2zM12 5h2v2h-2zM10 7h2v2h-2z"/>',
     hero:'<path fill="currentColor" d="M5 1h9v1h2v2h1v8h-2v2h-2v2h-2v2H8v-2H6v-2H4v-2H2V4h1V2h2z"/><path fill="#101728" d="M4 7h3v1h2v2H7V9H4zm11 0h-3v1h-2v2h2V9h3zM8 12h1v4H8zm2 0h1v4h-1z"/>',
     shop:'<path fill="currentColor" d="M3 2h13v2h1v2h1v2h1v2h-2v7H2v-7H0V8h1V6h1V4h1Z"/><path fill="#101728" d="M5 4h2v4H5zM9 4h1v4H9zM12 4h2v4h-2zM4 10h3v5H4zm5 0h6v3H9z"/>',

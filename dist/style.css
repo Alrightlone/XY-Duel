@@ -129,7 +129,6 @@ kbd{font:16px/1 var(--pixel);color:#e0e9ff;display:inline-grid;place-items:cente
 .utilities button{gap:.55em;color:#b3c1dc;min-height:30px}
 .utilities .ico{font-size:1.1em}
 #full{padding-left:1.6cqw;border-left:1px solid #35405c;font-size:20px}
-.touch{display:none}
 
 /* Roster, equipment and dialogs */
 .book-head,.dialog-title,.name-row,.metrics,.profile,.actions,.rowhead,.keylist,.report,.reward,.dialog-buttons,.option{display:flex;align-items:center;justify-content:space-between;gap:14px}
@@ -321,10 +320,9 @@ aside{display:flex;flex-direction:column;gap:14px;align-self:start}
   .playing .controls .pixel-btn{width:36%;font-size:18px;margin:0;min-height:40px}
   .esc{display:none}
   .lower{margin-top:15px;gap:10px}.lower .shortcuts{display:none}
-  .touch{display:grid;gap:12px}
   .playing .second:not(.human){display:none}
   .utilities{gap:18px}
-  #guide:empty,.lower #guide:not(:has(.touch)){display:none}
+  .lower #guide{display:none}
   .book-head{margin:0 0 16px}.book-head h1{font-size:25px;gap:7px}.book-head .ico{font-size:19px}
   .button.back{font-size:14px;padding:6px 12px}
   .book-panel,.shopview{grid-template-columns:1fr;gap:20px}
@@ -345,13 +343,7 @@ aside{display:flex;flex-direction:column;gap:14px;align-self:start}
   .dialog-buttons button{font-size:17px;padding:10px 7px}.report strong{font-size:16px}.result-side .portrait{width:65px}
   .report{padding:4px;gap:4px}.result-side{font-size:13px}.reward{font-size:14px;padding-inline:8px}
 }
-.pad{display:flex;align-items:center;justify-content:center;gap:10px}
-.pad b{color:var(--cyan);font:13px var(--arcade)}
-.pad+.pad b{color:var(--red)}
-.pad button{touch-action:none;background:#172843;border:2px solid #405779;box-shadow:0 3px #050914;min-width:clamp(42px,14vw,70px);min-height:48px;font-size:19px;font-weight:bold;color:#eef4ff}
-.pad button.held{background:#37558a}
 @media(pointer:coarse),(max-width:700px){
-  .playing .touch{display:grid;gap:12px}
   .playing .lower .shortcuts{display:none}
   .playing .tile kbd{display:none}
   .playing .lower{flex-wrap:wrap}
@@ -377,18 +369,9 @@ aside{display:flex;flex-direction:column;gap:14px;align-self:start}
   .playing .stage{height:min(40.78cqw,calc(100svh - 119px));min-height:0}
   .playing .lower{margin:0}
   .playing .utilities{display:none}
-  .playing .touch{display:flex;gap:6px;justify-content:space-between;width:100%}
   .playing #guide{width:100%}
-  .pad{gap:6px}.pad button{min-width:47px;min-height:38px;font-size:16px}
   .playing:not(.duo) .second{display:none}
-  .playing:not(.duo) .first{grid-column:3;grid-row:1}
-  .playing:not(.duo) .controls{grid-column:2;grid-row:1}
-  .playing:not(.duo) #guide{position:absolute;left:1.8cqw;bottom:2.3cqw;width:33%}
-  .playing:not(.duo) .pad{width:100%}
-  .playing:not(.duo) .pad b{display:none}
-  .playing:not(.duo) .pad button{flex:1;min-width:0;height:6.2cqw}
   .playing #arena{position:relative}
-  .playing.duo .touch{padding-top:6px}.playing.duo .stage{height:min(40.78cqw,calc(100svh - 164px))}
   .live-count{font-size:12px}
 }
 @media(max-width:359px){
@@ -438,7 +421,6 @@ aside{display:flex;flex-direction:column;gap:14px;align-self:start}
   .selects{gap:5px}.select{gap:2px}.select,.modehint{font-size:12px}
   .deck{gap:3cqw}.ability{font-size:11px}.controls .pixel-btn{font-size:16px}
   .playing.duo .stage{height:calc(100svh - 144px)}.playing.duo .deck{padding-block:8px}
-  .playing.duo .pad button{min-width:38px;min-height:34px}
   .playing.duo .live-count,.playing .live-count{gap:6px;font-size:10px}
   .playing .esc{display:none}
 }

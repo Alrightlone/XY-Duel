@@ -13,26 +13,26 @@ const XY = (() => {
     {id:'Y',name:'弓手',en:'RANGER',blurb:'在远处连续放箭，后跃拉开距离，用箭雨封住退路。',tint:'#ff6966',dark:'#d61e40',light:'#fff1c0',
       hp:900,speed:314,stats:[25,75,65,35],kind:'战弓',ascii:'+}- - - - >',
       skills:[
-        ['穿云箭',0.56,0,38,910,'向前射出一支快箭。在空中可以向下瞄准。'],
-        ['三连射',3.6,22,33,980,'连续射出三支火箭，每支箭都能单独命中。'],
-        ['飞羽步',4.8,16,54,780,'射出一箭并向后翻跃，起跳瞬间可闪避攻击。'],
+        ['穿云箭',0.48,0,38,910,'向前射出一支快箭。在空中可以向下瞄准。'],
+        ['三连射',3.5,22,37,980,'连续射出三支火箭，每支箭都能单独命中。'],
+        ['飞羽步',4.5,16,63,780,'射出一箭并向后翻跃，起跳瞬间可闪避攻击。'],
         ['流星雨',12,45,46,1250,'标记对手所在的区域，降下四轮燃烧的箭雨。']
       ]},
     {id:'V',name:'影忍',en:'SHINOBI',blurb:'用飞镖牵制对手，闪身到背后，以快速连击取胜。',tint:'#6dffae',dark:'#00855a',light:'#efffd5',
       hp:940,speed:346,stats:[35,80,60,80],kind:'双刃',ascii:'<>  <>',
       skills:[
-        ['双刃',0.35,0,43,265,'投出短程利刃，贴身命中时伤害提高 25%。'],
+        ['双刃',0.35,0,46,265,'投出短程利刃，贴身命中时伤害提高 25%。'],
         ['回旋镖',3.5,18,50,710,'飞镖到达最远处后折返，去程和回程可各命中一次。'],
-        ['影袭',4.2,20,70,385,'快速穿行，斩击路径上的敌人。起手时能避开攻击。'],
+        ['影袭',4.2,20,79,385,'快速穿行，斩击路径上的敌人。起手时能避开攻击。'],
         ['刃风暴',11,42,52,440,'卷起跟随自身移动的刀刃风暴，连续攻击身边的敌人四次。']
       ]},
     {id:'T',name:'雷卫',en:'VANGUARD',blurb:'重甲抵挡攻势，落雷追击远敌，近身挥锤震飞对手。',tint:'#c28bff',dark:'#7132bf',light:'#fff1ff',
-      hp:1200,speed:246,stats:[90,65,70,40],kind:'重锤',ascii:'------|[]|',
+      hp:1120,speed:246,stats:[90,65,70,40],kind:'重锤',ascii:'------|[]|',
       skills:[
-        ['震地锤',0.7,0,72,385,'重锤激起一道沿地面前进的冲击波。'],
-        ['引雷',3.8,22,85,1250,'在敌人所在位置引下一道落雷，命中会短暂击晕。'],
-        ['雷盾',6,20,0,0,'展开持续 2.2 秒的雷盾，期间受到的伤害降低 75%。'],
-        ['撼天锤',11,44,210,420,'在前方召唤一柄巨锤，砸击大范围地面。']
+        ['震地锤',0.7,0,66,364,'重锤激起一道沿地面前进的冲击波。'],
+        ['引雷',4.2,22,78,1250,'在敌人所在位置引下一道落雷，命中会短暂击晕。'],
+        ['雷盾',6.8,20,0,0,'展开持续 1.65 秒的雷盾，减伤 50%，抵抗击晕和击飞。主动格挡仍减伤 75%。'],
+        ['撼天锤',11,44,192,420,'在前方召唤一柄巨锤，砸击大范围地面。']
       ]},
     {id:'A',name:'炎术师',en:'PYROMANCER',blurb:'先用火柱点燃对手，再让陨日落在火种上，引发第二次爆炸。',tint:'#ff993d',dark:'#da3020',light:'#fff7a7',
       hp:920,speed:282,stats:[30,70,95,45],kind:'炎杖',
@@ -65,6 +65,70 @@ const XY = (() => {
         ['叠奏',3.75,22,27,880,'连续弹出三道音波，每次命中都能叠加音符。'],
         ['花音',8,28,0,0,'回复自身 90 点生命，解除灼烧和减速，并向后滑步。'],
         ['千弦齐鸣',12,45,35,1250,'在对手脚下奏响四段音浪。每段都能叠加音符并触发和鸣。']
+      ]},
+    {id:'C',name:'时旅',en:'CHRONOS',blurb:'让飞来的箭慢下来。挨了一记重击？把自己拨回两秒前。',tint:'#51f6da',dark:'#087888',light:'#ffefb2',
+      hp:945,speed:301,stats:[55,45,90,75],kind:'时砂盘',
+      skills:[
+        ['飞秒',.48,0,38,780,'射出一枚时针。时针穿过迟滞领域时加速，伤害提高 25%。'],
+        ['迟滞',4.7,22,72,1250,'在对手脚下展开时钟，持续 2.6 秒。领域内对手移速减半，敌方飞行物减速 80%。'],
+        ['回溯',8.6,24,0,0,'回到两秒前的位置，最多挽回这段时间损失的 85 点生命。回溯瞬间能闪避攻击。离得远时，小时钟会标出落点。'],
+        ['时裂',12,46,185,1250,'记下对手的位置。0.8 秒后把仍在表盘内的对手拉回原位，引爆时钟。格挡可以抵抗回拉。']
+      ]},
+    {id:'M',name:'机匠',en:'TINKER',blurb:'架好哨戒炮，踩着火箭跳出包围，再从云端呼叫炮火。',tint:'#ffab42',dark:'#c74317',light:'#fff4b7',
+      hp:990,speed:280,stats:[50,85,70,40],kind:'铜火铳',
+      skills:[
+        ['火铳',.54,0,48,820,'打出一枚炽热的炮弹。普攻命中会让哨戒炮提前开火。'],
+        ['哨戒炮',5.7,26,25,960,'架起一座自动瞄准的哨戒炮，间隔 0.85 秒开火，共发射四枚炮弹。',4],
+        ['火箭跳',4.4,17,62,215,'引爆脚下的火箭，向后腾空。起跳瞬间可以闪避攻击。'],
+        ['轨道炮',12.5,45,65,1250,'锁定一片区域，连续降下三束激光。最后一束将敌人震飞。',3]
+      ]},
+    {id:'P',name:'界使',en:'VOYAGER',blurb:'在对手身后开一道门，让下一发裂隙从两侧夹击。',tint:'#c195ff',dark:'#6946e6',light:'#fff3ff',
+      hp:965,speed:307,stats:[45,65,85,65],kind:'折界杖',
+      skills:[
+        ['裂隙',.49,0,40,665,'挥出一道月牙。双生门开启时，出口也会朝对手发射一道月牙，造成一半伤害。'],
+        ['双生门',5.7,23,61,1250,'在身前和对手身后开门，出口立即发射一道月牙。双门持续 3.6 秒。'],
+        ['易位',5.2,15,0,1250,'与未格挡的对手交换位置，瞬间闪避来袭的攻击。若双生门已开启，两扇门也会互换。'],
+        ['万象门',12,45,38,1250,'在对手两侧依次开门，向锁定的位置投出五支光矛。',5]
+      ]},
+    {id:'K',name:'偃师',en:'PUPPETEER',blurb:'让替身替你挡刀，跟着你出招。拉紧牵丝，随时交换彼此的位置。',tint:'#ffe6bb',dark:'#b93047',light:'#fff9ed',
+      hp:930,speed:320,stats:[50,65,85,85],kind:'牵丝架',
+      skills:[
+        ['丝刃',.43,0,37,545,'挥出锋利的红丝。替身在场时，也会向对手挥出一道半威力的丝刃。'],
+        ['替身偶',5.2,21,50,740,'在前方放出替身，立即挥出丝刃。替身持续 4 秒，能挡下一枚敌方飞行物，随后消散。'],
+        ['移形',4.8,19,62,350,'与替身换位，斩击途中敌人。没有替身时向对手身后闪现，最远 350，原地留下一具替身。'],
+        ['千机阵',11.6,44,61,1250,'围住对手，收紧三次丝线。若替身在场，丝阵会额外向两侧各延伸 80。',3]
+      ]},
+    {id:'B',name:'拳豪',en:'BRAWLER',blurb:'连中三拳，挑飞对手。挑准对手出招的一瞬反打，蓄起虎威。',tint:'#ff6140',dark:'#be2536',light:'#ffe296',
+      hp:1040,speed:329,stats:[80,95,55,70],kind:'虎爪拳套',
+      skills:[
+        ['崩拳',.37,0,40,165,'近身出拳。连续命中时，第三拳额外造成 32 点伤害并将对手挑飞。间隔超过 1.5 秒会断连。'],
+        ['虎扑',3.75,19,72,420,'向前猛扑，命中时停在对手面前。起步瞬间能闪避攻击。'],
+        ['反打',6.1,19,70,1250,'0.48 秒内挡下第一记攻击，瞬身至对手面前还击，获得 6 秒虎威。'],
+        ['猛虎下山',12,46,178,1280,'打出一头奔袭的火虎。消耗虎威时，额外造成 55 点伤害。']
+      ]},
+    {id:'D',name:'潮汐',en:'TIDECALLER',blurb:'用退潮把远处的敌人卷回来，再踏浪追上去。',tint:'#53caff',dark:'#1754df',light:'#d9fffe',
+      hp:985,speed:302,stats:[60,70,80,45],kind:'三叉戟',
+      skills:[
+        ['水矛',.51,0,40,640,'投出水矛。命中浸湿的对手时额外造成 12 点伤害。'],
+        ['退潮',4.1,20,65,1250,'唤出漩涡，把对手拉近一段距离。命中后浸湿对手 3 秒。'],
+        ['踏浪',4.6,18,59,350,'乘浪穿过敌人并将其浸湿 3 秒。起步瞬间能闪避攻击。'],
+        ['海啸',12.3,47,177,1280,'卷起一道能冲散敌方飞行物的巨浪，将对手击飞并浸湿 3 秒。可以跳过或格挡。']
+      ]},
+    {id:'H',name:'花灵',en:'FLORIST',blurb:'把花种埋在对手脚下，用飞叶催开，或等它自己破土。',tint:'#ff9bb7',dark:'#b63579',light:'#ebffbd',
+      hp:965,speed:305,stats:[60,55,90,65],kind:'荆棘藤',
+      skills:[
+        ['飞叶',.49,0,39,800,'掷出一枚绿叶。掠过花种时立即催开荆棘。'],
+        ['荆棘种',4.1,19,77,1250,'在对手脚下埋下花种，1.35 秒后破土。命中后用荆棘缠住对手 0.55 秒，无法移动或跳跃。'],
+        ['花开',8.2,26,0,0,'回复 75 点生命。若场上有花种，立即催开所有花种并重置荆棘种的冷却。'],
+        ['花海',12,46,46,1250,'在对手身边开出四簇荆棘花。每次命中为自己回复 10 点生命。',4]
+      ]},
+    {id:'Z',name:'黑星',en:'ECLIPSE',blurb:'吸走迎面飞来的箭，把它们变成星陨的燃料。',tint:'#d776ff',dark:'#5426ac',light:'#ffccd7',
+      hp:960,speed:286,stats:[50,80,95,70],kind:'蚀星轮',
+      skills:[
+        ['暗星',.56,0,44,850,'掷出一颗暗星。暗星穿过引力井后膨胀，伤害提高 30%。'],
+        ['引力井',4.6,21,77,1250,'引力持续 1.2 秒，把对手拉向井心，随后引爆。向外疾冲或格挡可以抵抗引力。'],
+        ['斥力',5.3,19,58,256,'弹开身边的敌人，消除范围内所有敌方飞行物。'],
+        ['星陨',12.6,47,172,1250,'在对手头顶生成黑洞，吸收附近的敌方飞行物后爆炸。每吞下一枚多造成 20 点伤害，最多三枚。']
       ]}
   ];
   const byId = Object.fromEntries(roster.map((h,i)=>[h.id, Object.assign(h,{index:i})]));
@@ -74,8 +138,8 @@ const XY = (() => {
     {name:'黄金',prefix:'流金',gold:70,gem:1,desc:'轻巧的金色武器，适合追击和闪避。',effect:'移动速度 +10%  ·  普攻伤害 −6%',color:'#ffd559',atk:.94,cd:1,regen:1,hp:1,speed:1.10},
     {name:'黑曜',prefix:'星陨',gold:150,gem:1,desc:'以星陨石铸造，适合频繁释放技能。',effect:'技能冷却 −15%  ·  能量恢复 −10%',color:'#bc92ff',atk:1,cd:.85,regen:.9,hp:1,speed:1}
   ];
-  const classicOrder=['V','Y','T','X','A','F','R','S'];
-  const stages=['月下擂台','赤焰王城','极光冰湖'];
+  const classicOrder=['V','Y','T','X','A','F','R','S','C','M','P','K','B','D','H','Z'];
+  const stages=['月下擂台','赤焰王城','极光冰湖','森海云庭','天穹遗迹'];
   function glyphs(id,w=0){
     const slash=String.fromCharCode(92);
     const blade=['-------','--------','>>>>>','*******'][w];
@@ -88,9 +152,17 @@ const XY = (() => {
     if(id==='F')return ['   /'+slash,'--<'+edge+edge+'>--','   '+slash+'/'];
     if(id==='R')return ['        /',handle+'=====>','        '+slash];
     if(id==='S')return [' /'+edge.repeat(4)+slash,' |IIII|',' '+slash+'____/'];
+    if(id==='C')return ['  .---.',' ( '+edge+'-> )','  '+slash+'___/'];
+    if(id==='M')return ['   .----.',handle+'['+edge.repeat(4)+']==>','   |_//'];
+    if(id==='P')return ['       /~'+slash,handle+'===('+edge+')','       '+slash+'_/'];
+    if(id==='K')return ['   |'+edge+'|','---'+edge.repeat(3)+'---','|  | |  |'];
+    if(id==='B')return ['   /'+edge.repeat(3)+'>',handle+'['+edge.repeat(2)+']>','   '+slash+'___>'];
+    if(id==='D')return ['       /->',handle+'===|--->','       '+slash+'->'];
+    if(id==='H')return ['     _( )',handle+'~~('+edge+')','     ( )'];
+    if(id==='Z')return ['     .---.',handle+'~(('+edge+'))','     `---`'];
     return [edge.repeat(3),'|A'+edge+'=/'+slash+'  /'+slash,'|V'+edge+'='+slash+'/  '+slash+'/',edge.repeat(3)];
   }
-  const modes=['人机对战','本地双人','练习模式','七连擂台'], levels=['简单','普通','困难'];
+  const modes=['人机对战','本地双人','练习模式','十五连擂台'], levels=['简单','普通','困难'];
   const keys={
     solo:['KeyA','KeyD','KeyW','KeyS','KeyJ','KeyK','KeyL','KeyI'],
     left:['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH','KeyT'],
@@ -99,15 +171,17 @@ const XY = (() => {
   const labels=['移动','移动','跳跃','格挡','普攻','技能一','技能二','终极技'];
   const emptySlots=()=>Object.fromEntries(roster.map(h=>[h.id,0]));
   const defaults=()=>({name:'Coke', gold:13888,gem:588,unlocked:roster.map(h=>h.id),bag:[],equip:emptySlots(),picks:['X','Y'],mode:0,level:1,stage:0,record:0,
-    audio:true,music:true,shake:true,classic:false,wins:0,losses:0,draws:0,best:0,played:emptySlots()});
+    audio:true,music:true,shake:true,classic:false,form:'human',wins:0,losses:0,draws:0,best:0,played:emptySlots()});
   function restore(raw){
     const p=defaults();
     if(!raw || typeof raw!=='object')return p;
     for(const k of ['gold','gem','wins','losses','draws','best'])if(Number.isSafeInteger(raw[k])&&raw[k]>=0)p[k]=raw[k];
     for(const k of ['audio','music','shake','classic'])if(typeof raw[k]==='boolean')p[k]=raw[k];
     if(modes[raw.mode]&&Number.isInteger(raw.mode))p.mode=raw.mode;
-    for(const k of ['stage','level'])if([0,1,2].includes(raw[k]))p[k]=raw[k];
-    if(Number.isInteger(raw.record)&&raw.record>=0&&raw.record<=7)p.record=raw.record;
+    if(['human','letter'].includes(raw.form))p.form=raw.form;
+    if(Number.isInteger(raw.stage)&&stages[raw.stage])p.stage=raw.stage;
+    if(Number.isInteger(raw.level)&&levels[raw.level])p.level=raw.level;
+    if(Number.isInteger(raw.record)&&raw.record>=0&&raw.record<roster.length)p.record=raw.record;
     if(typeof raw.name==='string'&&raw.name.trim())p.name=raw.name.trim().slice(0,14);
     for(const h of roster){
       const id=h.id;
@@ -119,7 +193,7 @@ const XY = (() => {
     normalizePicks(p);
     return p;
   }
-  // All eight are playable, even in saves with an old partial unlock list.
+  // Everyone is playable, even in saves with an old partial unlock list.
   // Only the gauntlet requires two different heroes.
   function normalizePicks(p){
     if(p.mode===3&&p.picks[0]===p.picks[1]){

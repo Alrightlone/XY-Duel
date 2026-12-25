@@ -15,7 +15,7 @@
   let page='arena',modal='',prevFocus=null,menu='',match,selected=p.picks[0],shopItem=p.equip[selected],side=0,purchase=null;
   let toastTimer=0,acc=0,last=0,prevState='',lastHud=0,pausedByModal=false;
   const pointerKeys=new Map();
-  let trial=null;
+  let trial=null,storyBattle=null;
   function notice(text){$('notice').hidden=false;$('notice').textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').hidden=true,2300);}
   function save(){
     try{localStorage.setItem(saveKey,JSON.stringify(trial?{...p,...trial}:p));stored=true;}catch{stored=false;notice('浏览器不允许存档，本次进度仅在当前页面有效');}
@@ -26,14 +26,33 @@
     $('audio').innerHTML=icon(p.audio?'audio':'mute');$('audio').title=p.audio?'静音':'开启声音';
     $('audio').setAttribute('aria-pressed',String(p.audio));Sound.configure(p);
     document.body.classList.toggle('classic',p.classic);
+    syncForm();
     $('classic').querySelector('span').textContent=p.classic?'像素模式':'经典模式';
     $('classic').setAttribute('aria-pressed',String(p.classic));
   }
   function keyName(code){return ({ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓'})[code]||code.replace('Key','');}
   const keyboard=i=>p.mode===1?(i?keys.right:keys.left):keys.solo;
   const player=i=>i?(p.mode===1?'2P':p.mode===2?'BOT':'CPU'):'1P';
-  const portrait=h=>`<span class="portrait${h.index>=4?' new-set':''}" style="--px:${h.index%2*100}%;--py:${Math.floor(h.index%4/2)*100}%"><em>${h.id}</em></span>`;
-  const skillArt=(h,k)=>`<span class="art${h.index>=4?' new-set':''}" style="--ix:${[.6,33.5,66.4,99.4][k]}%;--iy:${h.index>=4?[.8,33.5,66.4,99.2][h.index-4]:[.5,32.5,64.4,99.1][h.index]}%"></span>`;
+  function portrait(h){
+    const cols=h.index>=8?4:2, x=h.index%cols/(cols-1)*100, y=Math.floor(h.index/cols)%2*100;
+    return `<span class="portrait${h.index>=8?' recruits':h.index>=4?' new-set':''}" style="--px:${x}%;--py:${y}%"><em>${h.id}</em></span>`;
+  }
+  const skillArt=(h,k)=>`<span class="art${['',' new-set',' rift-set',' nova-set'][Math.floor(h.index/4)]}" style="--ix:${[.6,33.5,66.4,99.4][k]}%;--iy:${(h.index>=4?[.8,33.5,66.4,99.2]:[.5,32.5,64.4,99.1])[h.index%4]}%"></span>`;
+  const formButton=()=>`<button data-act="form" class="shape" title="人形 / 字母 · Q" aria-keyshortcuts="Q"><span>人形</span>${icon('swap')}<span>字母</span></button>`;
+  function syncForm(){
+    const human=!p.classic&&p.form==='human';
+    for(const b of $$('.shape')){
+      b.dataset.form=human?'human':'letter';
+      b.setAttribute('aria-label',human?'人形 · 切换为字母':'字母 · 切换为人形');
+    }
+  }
+  function switchForm(){
+    p.form=p.classic||p.form==='letter'?'human':'letter';
+    p.classic=false;
+    save();
+    if(playing())Art.render(c,match,p);
+    else if(page==='arena')SelectScreen.draw(p,{player,portrait,skillArt});
+  }
   const coin=(currency,n)=>`${icon(currency==='gold'?'coin':'diamond')} ${format(n)}`;
   const closeBtn='<button class="x" aria-label="关闭" data-act="close">'+icon('close')+'</button>';
   const playing=()=>match&&match.state!=='idle'&&match.state!=='result';
@@ -58,7 +77,7 @@
     const text=p.mode===2?'∞':String(Math.ceil(match.timer)).padStart(2,'0');
     if($('timer').textContent!==text)$('timer').textContent=text;
     $('timer').classList.toggle('urgent',match.timer<11);
-    const round=p.mode===2?'TRAINING':p.mode===3?'STAGE '+match.round:'ROUND '+match.round;
+    const round=storyBattle?'STORY':p.mode===2?'TRAINING':p.mode===3?'STAGE '+match.round:'ROUND '+match.round;
     if($('round').textContent!==round)$('round').textContent=round;
     for(const [i,a] of match.f.entries()){
       const life=a.hp+' / '+a.max;
@@ -77,7 +96,7 @@
       }
     }
     if($('points')){
-      const score=p.mode===3?match.round+' / 7':match.wins.join('  :  ');
+      const score=p.mode===3?match.round+' / '+match.rivals.length:match.wins.join('  :  ');
       if($('points').textContent!==score)$('points').textContent=score;
     }
     if($('damage'))$('damage').textContent=match.stats[0].damage;
@@ -101,12 +120,13 @@
   function controls(){
     if(playing()){
       $('controls').innerHTML=`<div class="live-count">${p.mode===2?'累计伤害 <b id="damage">0</b>':'<span>1P</span><b id="points"></b><span>'+player(1)+'</span>'}</div>
-        <button class="pixel-btn compact" data-act="pause">${icon('pause')} 暂停<span class="esc">ESC</span></button>`;
+        <button class="pixel-btn compact" data-act="pause">${icon('pause')} 暂停<span class="esc">ESC</span></button>${formButton()}`;
     }else{
-      $('controls').innerHTML=`${SelectScreen.mapButton(p)}<div class="selects">${selector('mode',modes,p.mode)}
-        ${!p.mode?selector('level',levels,p.level):'<span class="modehint">'+(p.mode===1?'三局两胜':p.mode===3?'纪录 '+p.record+'/7':'自由练习')+'</span>'}</div>
+      $('controls').innerHTML=`${SelectScreen.mapButton(p)}${formButton()}<div class="selects">${selector('mode',modes,p.mode)}
+        ${p.mode===0||p.mode===3?selector('level',levels,p.level):'<span class="modehint">'+(p.mode===1?'三局两胜':'自由练习')+'</span>'}</div>
         <button class="pixel-btn primary" data-act="start" title="按 Enter 开始">${icon('play')}${p.mode===2?'开始练习':p.mode===3?'开始闯关':'开始对决'}</button>`;
     }
+    syncForm();
   }
   function shortcuts(i){
     const key=k=>'<kbd>'+keyName(keyboard(i)[k])+'</kbd>';
@@ -118,14 +138,25 @@
       $('guide').innerHTML=SelectScreen.hints(player);
       return;
     }
-    const pad=i=>`<div class="pad"><b>${player(i)}</b>${[0,1,2,3].map((k)=>`<button data-act="move" data-val="${i}${k}" aria-label="${['向左','向右','跳跃','格挡'][k]}">${['◀','▶','跳','挡'][k]}</button>`).join('')}</div>`;
-    $('guide').innerHTML=shortcuts(0)+(p.mode===1?shortcuts(1):'')+(playing()?'<div class="touch">'+pad(0)+(p.mode===1?pad(1):'')+'</div>':'');
+    $('guide').innerHTML=shortcuts(0)+(p.mode===1?shortcuts(1):'');
+    for(const i of [0,1]){
+      $('stick'+i).innerHTML=`<b>${player(i)}</b>`+['◀','▶','跳','挡'].map((key,k)=>
+        `<span class="dir d${k}">${key}</span>`).join('')+'<i></i>';
+      $('stick'+i).setAttribute('aria-label',player(i)+' 方向盘，向上跳跃，向下格挡');
+    }
+  }
+  function launchStory(options){
+    go('arena');
+    trial={picks:p.picks,mode:p.mode,level:p.level,stage:p.stage};
+    storyBattle=options;
+    p.picks=[p.picks[0],options.opponent];p.mode=0;p.stage=options.stage;p.level=options.level;
+    start();
   }
   function init(start=false){
-    if(!start&&trial){Object.assign(p,trial);trial=null;}
-    Sound.stop();menu='';prevState='';pointerKeys.clear();
+    if(!start&&trial){Object.assign(p,trial);trial=null;storyBattle=null;}
+    Sound.stop();menu='';prevState='';releaseAll();
     XY.normalizePicks(p);
-    match=new Battle.Match(p,signal);
+    match=new Battle.Match(storyBattle?{...p,story:storyBattle}:p,signal);
     $('arena').classList.toggle('selecting',!start);
     if(!start)SelectScreen.draw(p,{player,portrait,skillArt});
     if(start){match.start();Sound.start();}
@@ -139,7 +170,7 @@
     if(playing()||page!=='arena'||!XY.selectHero(p,team,id))return;
     const cursor=document.activeElement?.classList.contains('face');
     save();
-    match=new Battle.Match(p,signal);
+    match=new Battle.Match(storyBattle?{...p,story:storyBattle}:p,signal);
     SelectScreen.draw(p,{player,portrait,skillArt});
     skills();hud();
     if(p.classic)Art.render(c,match,p);
@@ -150,9 +181,9 @@
     if(!playing()){Sound.unlock();init(true);document.activeElement?.blur();window.scrollTo(0,0);}
   }
   function signal(event,m){
-    if(event==='round'){skills();hud();return;}
+    if(event==='round'){releaseAll();skills();hud();return;}
     if(event==='end'){finish(m);return;}
-    Sound.play(event);
+    Sound.play(event,m);
   }
   function frame(now){
     const elapsed=last?Math.min((now-last)/1000,.08):0;last=now;
@@ -172,18 +203,21 @@
     }
     requestAnimationFrame(frame);
   }
-  function go(where){
+  function go(where,finished=null){
     if(playing()&&where!==page){pause();return;}
     if(page!==where){page=where;menu='';window.scrollTo(0,0);}
-    $('arena').hidden=page!=='arena';$('book').hidden=page==='arena';
+    $('arena').hidden=page!=='arena';$('story').hidden=page!=='story';$('book').hidden=!['heroes','shop'].includes(page);
     for(const nav of $$('nav button')){
       if(nav.dataset.val===page)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
     }
-    if(page!=='arena')renderBook();else if(!playing())init();
+    if(page==='story'){
+      if(finished)return Story.finish(finished);
+      Story.show();
+    }else if(page!=='arena')renderBook();else if(!playing())init();
   }
   function open(type,title,body,opts={}){
     if(!modal)prevFocus=document.activeElement;
-    if(playing()&&!match.paused){match.pause(true);Sound.stop();pausedByModal=true;}
+    if(playing()&&!match.paused){releaseAll();match.pause(true);Sound.stop();pausedByModal=true;}
     modal=type;$('dialog').className=type;
     $('overlay').hidden=false;
     $('dialog').innerHTML=`<div class="dialog-title"><h2 id="title">${title}</h2>${opts.fixed?'':closeBtn}</div>${body}`;
@@ -211,20 +245,30 @@
   }
   function pause(){
     if(!playing()||modal)return;
-    open('pause','对战暂停',`<div class="summary">${modes[p.mode]} · ${p.mode===2?'自由练习':'第 '+match.round+' 局'}</div>
+    open('pause','对战暂停',`<div class="summary">${storyBattle?'剧情模式':modes[p.mode]} · ${storyBattle?byId[storyBattle.opponent].name:p.mode===2?'自由练习':'第 '+match.round+' 局'}</div>
       <div class="stack"><button class="pixel-btn primary" data-act="close" autofocus>${icon('play')}继续对战</button>
-      <button class="button" data-act="restart">重新开始</button><button class="button" data-act="leave">退出对战</button></div>`);
+      <button class="button" data-act="restart">重新开始</button><button class="button" data-act="leave">${storyBattle?"返回剧情":"退出对战"}</button></div>`);
   }
   function finish(m){
     Sound.stop();document.body.classList.remove('playing');
     const draw=m.winner<0,won=m.winner===0,both=p.mode===1;
+    releaseAll();
+    if(storyBattle){
+      Sound.play(won?'win':'lose');
+      p.played[m.f[0].h.id]++;
+      p.best=Math.max(p.best,m.stats[0].combo);
+      init();
+      const loot=go('story',m);
+      p.gold+=loot.gold;p.gem+=loot.gem;save();
+      return;
+    }
     if(p.mode===3){
       const count=m.wins[0],gold=40+count*110+(won?350:0),gem=count+(won?6:0);
       p.record=Math.max(p.record,count);p.gold+=gold;p.gem+=gem;p.played[m.f[0].h.id]++;
       p.best=Math.max(p.best,m.stats[0].combo);save();
       Sound.play(won?'win':'lose');
       const trail=m.rivals.map((id,i)=>`<div class="${i<count?'passed':i===count?'failed':''}">${portrait(byId[id])}<small>${i<count?'胜':i===count?'止步':id}</small></div>`).join('');
-      open('result',won?'七连擂主':'擂台战报',`<div class="summary">${m.f[0].h.name} · 通过 ${count} / 7 关　最高纪录 ${p.record} 关</div>
+      open('result',won?'十五连擂主':'擂台战报',`<div class="summary">${m.f[0].h.name} · 通过 ${count} / ${m.rivals.length} 关　最高纪录 ${p.record} 关</div>
         <div class="trail">${trail}</div><div class="reward">本次奖励 <b>${coin('gold',gold)}</b> <b>${coin('gem',gem)}</b></div>
         <div class="dialog-buttons"><button class="button" data-act="leave">返回竞技场</button><button class="pixel-btn primary" data-act="restart" autofocus>再闯一次</button></div>`,{fixed:true});
       return;
@@ -245,7 +289,7 @@
   }
   function skillDesc(h,k){
     const [name,cd,cost,damage,range,desc]=h.skills[k];
-    const n=(['Y','S'].includes(h.id)&&k===1?3:['Y','V','S'].includes(h.id)&&k===3?4:h.id==='V'&&k===1?2:1);
+    const n=h.skills[k][6]??(['Y','S'].includes(h.id)&&k===1?3:['Y','V','S'].includes(h.id)&&k===3?4:h.id==='V'&&k===1?2:1);
     const w=gear[p.equip[h.id]];
     const d=k?damage:Math.round(damage*w.atk);
     const seconds=+(cd*(k?w.cd:1)).toFixed(2);
@@ -258,15 +302,15 @@
   function showHelp(){
     const controlsTable=[0,...(p.mode===1?[1]:[])].map(i=>`<div class="rowhead">${player(i)} · ${byId[p.picks[i]].name}</div>${shortcuts(i)}
     <div class="keylist">${byId[p.picks[i]].skills.map((s,k)=>`<span><kbd>${keyName(keyboard(i)[k+4])}</kbd> ${s[0]}</span>`).join('')}</div>`).join('');
-    open('help','操作说明',`<p class="draft-guide">开局前，点击两侧头像即可换人，也可用 WASD 选择左侧、方向键选择右侧，按 Enter 开战。</p>`+controlsTable+`<div class="instructions"><p>${p.mode===2?'练习不限时。靶子脱离战斗 2.5 秒后回满生命。你的能量无限，技能冷却缩至四分之一。':p.mode===3?'右边选择首位对手，用同一位英雄依次击败其余七位。每关一局，恢复生命并切换场景。每局 90 秒，超时比较生命比例，落败或平局即止步。':'三局两胜，每局 90 秒。击倒对手获胜，超时比较剩余生命比例。三局后胜局相同则平局。'}</p>
+    open('help','操作说明',`<p class="draft-guide">开局前，点击两侧头像即可换人，也可用 WASD 选择左侧、方向键选择右侧，按 Enter 开战。</p>`+controlsTable+`<div class="instructions"><p>${p.mode===2?'练习不限时。靶子脱离战斗 2.5 秒后回满生命。你的能量无限，技能冷却缩至四分之一。':p.mode===3?'右边选择首位对手，用同一位英雄依次击败其余十五位。每关一局，恢复生命并切换场景。每局 90 秒，超时比较生命比例，落败或平局即止步。':'三局两胜，每局 90 秒。击倒对手获胜，超时比较剩余生命比例。三局后胜局相同则平局。'}</p>
     <p>自动面向对手，按住普攻可连发。跳跃能越过剑气，看到地面红圈就离开落点。</p>
     <p>上方是生命条，下方金色条是能量。技能消耗能量，松开格挡可恢复。格挡减伤 75%，耗尽能量会破防。</p>
-    <p>点击立绘下方的名字进入图鉴，点击招式图标查看说明。对战中触按图标可直接施放。按 Esc 暂停或继续。</p></div>`);
+    <p>点击立绘下方的名字进入图鉴，点击招式图标查看说明。对战中触按图标可直接施放。按 Q 切换人形和字母，按 Esc 暂停或继续。</p><p>手机上左手滑方向盘，向上跳、向下挡，斜上方可以边跑边跳。右手点招式，按住普攻可以连发。</p></div>`);
   }
   function settings(){
     const toggle=(k,label)=>`<button class="option" data-act="toggle" data-val="${k}" aria-pressed="${p[k]}">${label}<span>${p[k]?'开':'关'}</span></button>`;
     open('settings','游戏设置',`<label class="name-row">玩家昵称 <input id="name" autocomplete="off" maxlength="14" aria-label="玩家昵称"></label>
-      <div class="career">人机战绩　${p.wins} 胜　${p.losses} 负　${p.draws} 平<br>最高连击　${p.best}　 ·　七连擂台　${p.record}/7</div>
+      <div class="career">人机战绩　${p.wins} 胜　${p.losses} 负　${p.draws} 平<br>最高连击　${p.best}　 ·　十五连擂台　${p.record}/${roster.length-1}</div>
       ${toggle('audio','游戏声音')}${toggle('music','战斗音乐')}${toggle('shake','命中震动')}${toggle('classic','经典字符模式')}
       <p class="savehint">${stored?'进度自动保存在当前浏览器':'当前浏览器无法保存进度'}</p>
       <button data-act="close" class="pixel-btn primary wide">完成</button>`);
@@ -279,7 +323,7 @@
   }
   function heroPicker(h){
     return `<button class="hero-pick ${selected===h.id?'current':''}" data-act="hero" data-val="${h.id}" style="--accent:${h.tint}">${p.classic?asciiWeapon(h.id,0):portrait(h)}
-      <span>${h.id} · ${h.name}<small>${p.classic?'read '+(XY.classicOrder.indexOf(h.id)+1):page==='shop'?h.kind:h.en}</small></span></button>`;
+      <span>${h.id} ${h.name}<small>${p.classic?'read '+(XY.classicOrder.indexOf(h.id)+1):page==='shop'?h.kind:h.en}</small></span></button>`;
   }
   function buyButtons(item){
     const product=gear[item];
@@ -353,7 +397,7 @@
     switch(act){
       case 'page':
         if(playing()){pause();break;}
-        if(page==='arena'){selected=p.picks[0];side=0;}
+        if(page==='arena'||page==='story'){selected=p.picks[0];side=0;}
         if(val==='shop')shopItem=p.equip[selected];
         go(val);break;
       case 'menu':menu=menu===val?'':val;controls();break;
@@ -376,10 +420,11 @@
       case 'close':close();break;
       case 'pause':pause();break;
       case 'restart':close(false);init(true);break;
-      case 'leave':close(false);init();break;
+      case 'leave':{const story=!!storyBattle;close(false);init();if(story)go('story');break;}
       case 'settings':settings();break;
       case 'film':watch();break;
       case 'help':showHelp();break;
+      case 'form':switchForm();break;
       case 'classic':p.classic=!p.classic;save();Art.render(c,match,p);break;
       case 'fullscreen':full();break;
       case 'audio':case 'toggle':{
@@ -387,7 +432,7 @@
         p[k]=!p[k];save();Sound.unlock();if(playing()&&!match.paused)Sound.start();
         if(act==='toggle'){
           button.querySelector('span').textContent=p[k]?'开':'关';button.setAttribute('aria-pressed',String(p[k]));
-          if(k==='classic'){Art.render(c,match,p);if(page!=='arena')renderBook();}
+          if(k==='classic'){Art.render(c,match,p);if(page==='heroes'||page==='shop')renderBook();}
         }
         Sound.play('click');break;
       }
@@ -416,9 +461,10 @@
   });
   document.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.code==='KeyQ'&&page==='arena'&&!modal){if(!e.repeat)switchForm();e.preventDefault();return;}
     if(e.code==='Escape'){
       e.preventDefault();if(e.repeat)return;
-      if(modal)close();else if(menu){menu='';controls();}else if(playing())pause();else if(page!=='arena')go('arena');else document.body.classList.remove('expanded');return;
+      if(modal)close();else if(menu){menu='';controls();}else if(playing())pause();else if(page==='story')Story.escape();else if(page!=='arena')go('arena');else document.body.classList.remove('expanded');return;
     }
     if(modal){
       if(e.code==='Tab'){
@@ -430,9 +476,10 @@
       }
       return;
     }
+    if(page==='story')return;
     if(page!=='arena'){
-      if(p.classic&&/^[1-8]$/.test(e.key)){
-        selected=XY.classicOrder[Number(e.key)-1];shopItem=p.equip[selected];renderBook();Sound.play('click');e.preventDefault();
+      if(p.classic&&/^Digit[1-8]$/.test(e.code)){
+        selected=XY.classicOrder[Number(e.code.slice(5))-1+(e.shiftKey?8:0)];shopItem=p.equip[selected];renderBook();Sound.play('click');e.preventDefault();
       }
       return;
     }
@@ -448,7 +495,7 @@
       const focus=document.activeElement;
       const action=focus?.dataset?.act;
       if((e.code==='Enter'||e.code==='NumpadEnter'||e.code==='Space')&&
-         (focus?.tagName!=='BUTTON'||['pick','shuffle','cycle','start'].includes(action))){
+         (focus?.tagName!=='BUTTON'||['pick','shuffle','cycle','form','start'].includes(action))){
         e.preventDefault();if(!e.repeat)start();
       }
       return;
@@ -465,25 +512,65 @@
       const k=keyboard(i).indexOf(e.code);if(k!==-1)match.setInput(i,k,false);
     }
   });
+  // Each contact owns its own held inputs. Sliding across a diagonal keeps
+  // movement live while jump fires once, independently of the attacking thumb.
+  function steer(input,e){
+    const {i,btn,held}=input,box=btn.getBoundingClientRect();
+    const dx=(e.clientX-box.left)/box.width*2-1,dy=(e.clientY-box.top)/box.height*2-1;
+    const r=Math.max(1,Math.hypot(dx,dy));
+    const horizontal=Math.max(.17,Math.abs(dy)*.44);
+    const vertical=Math.max(.21,Math.abs(dx)*.55);
+    const next=[dx< -horizontal,dx>horizontal,dy< -vertical,dy>vertical];
+    next.forEach((on,k)=>{
+      if(on===held[k])return;
+      btn.querySelector('.d'+k).classList.toggle('held',on);
+      match.setInput(i,k,on);held[k]=on;
+    });
+    btn.style.setProperty('--dx',dx/r*62+'%');
+    btn.style.setProperty('--dy',dy/r*62+'%');
+  }
+  // A finger lifted after a modal opens can synthesize a tap on the new
+  // surface (including the exit button). These controls already use Pointer Events.
+  $('arena').addEventListener('touchstart',e=>{
+    if(playing()&&!modal&&e.cancelable&&e.target.closest('.stick,.ability')&&
+       (p.mode===1||!e.target.closest('#skills1')))e.preventDefault();
+  },{passive:false});
   document.addEventListener('pointerdown',e=>{
     Sound.unlock();
-    const btn=e.target.closest('[data-act="skill"],[data-act="move"]');
+    const btn=e.target.closest('[data-act="skill"],[data-pad]');
     if(!btn||!playing()||modal||e.button>0)return;
-    const [i,j]=btn.dataset.val.split('').map(Number),k=j+(btn.dataset.act==='skill'?4:0);
+    const pad=btn.hasAttribute('data-pad'),i=pad?Number(btn.dataset.pad):Number(btn.dataset.val[0]);
     if(i&&p.mode!==1)return;
+    e.preventDefault();
+    if([...pointerKeys.values()].some(key=>key.btn===btn))return;
     btn.setPointerCapture?.(e.pointerId);btn.classList.add('held');
-    pointerKeys.set(e.pointerId,{i,k,btn});match.setInput(i,k,true);
+    const input={i,btn,held:[false,false,false,false]};
+    pointerKeys.set(e.pointerId,input);
+    if(pad)steer(input,e);
+    else{input.k=Number(btn.dataset.val[1])+4;match.setInput(i,input.k,true);}
+  });
+  document.addEventListener('pointermove',e=>{
+    const key=pointerKeys.get(e.pointerId);
+    if(key&&key.k===undefined)steer(key,e);
   });
   function release(e){
     const key=pointerKeys.get(e.pointerId);if(!key)return;
-    key.btn.classList.remove('held');pointerKeys.delete(e.pointerId);match.setInput(key.i,key.k,false);
+    const {btn,i,held,k}=key;
+    btn.classList.remove('held');pointerKeys.delete(e.pointerId);
+    if(k!==undefined){match.setInput(i,k,false);return;}
+    held.forEach((on,j)=>{if(on)match.setInput(i,j,false);});
+    btn.querySelectorAll('.held').forEach(el=>el.classList.remove('held'));
+    btn.style.removeProperty('--dx');btn.style.removeProperty('--dy');
   }
+  function releaseAll(){for(const pointerId of pointerKeys.keys())release({pointerId});}
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,release);
+  document.addEventListener('contextmenu',e=>{if(playing()&&e.target.closest('.deck'))e.preventDefault();});
   function away(){if(playing()&&!modal)pause();Sound.stop();}
   window.addEventListener('blur',away);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();last=0;});
   document.addEventListener('fullscreenchange',()=>{$('full').title=document.fullscreenElement?'退出全屏':'全屏';});
   for(const el of $$('[data-ico]'))el.innerHTML=icon(el.dataset.ico);
+  Story.init({root:$('story'),portrait,icon,play:launchStory,exit:()=>go('arena'),notify:notice,hero:()=>byId[p.picks[0]]});
   wallet();init();requestAnimationFrame(frame);
   if(!stored)notice('无法读取本地存档，已使用初始设置');
 })();

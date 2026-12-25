@@ -53,7 +53,7 @@ const SelectScreen=(()=>{
       root.style.setProperty('--hx',slot%2*100+'%');
       root.style.setProperty('--hy',Math.floor(slot/2)*100+'%');
       root.style.setProperty('--mhx',slot%2?'85%':'12%');
-      root.innerHTML=`<div class="painting ${h.index>=4?'second-page':''}${animate?' changing':''}"></div>
+      root.innerHTML=`<div class="painting ${['','second-page','third-page','fourth-page'][Math.floor(h.index/4)]}${animate?' changing':''}"></div>
         <div class="banner-shade"></div>
         <div class="identity">
           <button class="hero-name" data-act="choose" data-val="${i}" title="查看${h.name}图鉴">
@@ -125,8 +125,13 @@ const SelectScreen=(()=>{
       const faces=$('pool'+i).querySelector('.faces');
       const cols=getComputedStyle(faces).gridTemplateColumns.split(' ').length;
       const jump=key===0||key===2?-1:1;
-      const next=key>=2?(at+cols*jump+roster.length)%roster.length
-        :at-at%cols+(at%cols+cols+jump)%cols;
+      const row=at-at%cols,len=Math.min(roster.length-row,cols);
+      let next=row+(at%cols+len+jump)%len;
+      if(key>=2){
+        next=at+cols*jump;
+        if(next>=roster.length)next=at%cols;
+        if(next<0)next=at+Math.floor((roster.length-1-at)/cols)*cols;
+      }
       return [i,roster[next].id];
     }
   }
