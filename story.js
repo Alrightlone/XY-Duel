@@ -127,7 +127,7 @@ const Story = (() => {
 
   let api, root, icon, index, level, best, seen;
   let inFight = false, result = null, ending = null;
-  let sea, legacy = false;
+  let sea, city, active, dialog;
 
   // best is a contiguous list of cleared missions. Difficulty can change between rounds.
   function restore(){
@@ -153,17 +153,18 @@ const Story = (() => {
     api = options;
     ({root,icon} = options);
     restore();
-    legacy = typeof Epic==='undefined';
-    if(!legacy)sea = voyage();
+    if(typeof Epic!=='undefined') sea=voyage();
+    if(typeof Saga!=='undefined') city=chronicle();
+    active=city||sea;
     root.addEventListener('click', onClick);
     document.addEventListener('keydown', e=>{
-      if(!legacy && !root.hidden && document.getElementById('overlay')?.hidden !== false) sea.keydown(e);
+      if(!root.hidden && !dialog && document.getElementById('overlay')?.hidden !== false) active?.keydown(e);
     });
   }
 
   function show(){
-    root.setAttribute('aria-label','剧情模式 · '+(legacy?'暑假的最后一局':Epic.title));
-    if(!legacy){Sound.tide();return sea.show();}
+    root.setAttribute('aria-label','剧情模式 · '+(!active?'暑假的最后一局':active===city?Saga.title:Epic.title));
+    if(active){if(active===sea)Sound.tide();return active.show();}
     Sound.stop();
     // Also called when a paused duel is abandoned. Keep the chosen page for a retry.
     if(!inFight && result?.won && index < finalIndex) index++;
@@ -203,7 +204,7 @@ const Story = (() => {
   }
 
   function finish(m){
-    if(!legacy){Sound.tide();return sea.finish(m);}
+    if(active){if(active===sea)Sound.tide();return active.finish(m);}
     if(!inFight) return {gold:0,gem:0};
     inFight = false;
     const won = m.winner === 0;
@@ -218,20 +219,27 @@ const Story = (() => {
   }
 
   function escape(){
-    if(!legacy) return sea.escape();
+    if(dialog)return dismiss();
+    if(active) return active.escape();
     if(ending !== null){ ending = null; render(); }
     else if(result) openPage(index);
     else api.exit();
   }
 
   function onClick(e){
-    const button = e.target.closest('button[data-story],button[data-sea]');
+    if(e.target.closest('.city-words[data-paged]'))return root.querySelector('[data-city="next"]')?.click();
+    const button = e.target.closest('button[data-story],button[data-sea],button[data-city]');
     if(!button || button.disabled || inFight || root.hidden) return;
     Sound.unlock();
-    Sound.play(button.dataset.sea==='next'||button.dataset.sea==='tap'?'page':'click');
+    Sound.play(['next','tap','prev'].includes(button.dataset.sea||button.dataset.city)?'page':'click');
     const {story, n} = button.dataset;
-    if(story === 'switch'){ legacy = !legacy; show(); return; }
-    if(!legacy) return sea.click(button.dataset,e.detail===0);
+    if(story==='dismiss')return dismiss();
+    if(story==='switch')return shelf();
+    if(story==='open'){
+      Sound.stop();
+      leave();active=[city,sea,null][Number(n)];show();return;
+    }
+    if(active) return active.click(button.dataset,e.detail===0);
     const i = Number(n);
     switch(story){
       case 'exit': api.exit(); return;
@@ -268,10 +276,38 @@ const Story = (() => {
     }
   }
 
+  function leave(){
+    dismiss(false);
+    active?.leave?.();
+  }
+  function dismiss(resume=true){
+    if(!dialog)return;
+    dialog.close();dialog.remove();dialog=null;
+    if(resume)active?.pause?.(false);
+  }
+  function popup(title,body,kind=''){
+    active?.pause?.(true);
+    dialog=document.createElement('dialog');
+    dialog.className='city-modal '+kind;
+    dialog.setAttribute('aria-label',title);
+    dialog.innerHTML=`<div class="city-top"><h2>${title}</h2>
+      <button data-story="dismiss" aria-label="关闭" autofocus>${icon('close')}</button></div>${body}`;
+    dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+    dialog.addEventListener('click',e=>{if(e.target===dialog)dismiss();});
+    root.append(dialog);dialog.showModal();
+  }
+  function shelf(){
+    if(!city){active=active?null:sea;show();return;}
+    popup('选择故事',`<div class="city-shelf">${[
+      [Saga.title,'主线 · 漫画与探索','folio1'],[Epic.title,'旧篇 · 角色对话','map5'],['暑假的最后一局','旧篇 · 作业本里的对决','city-summer']
+    ].map(([title,label,bg],n)=>`<button class="${bg}" data-story="open" data-n="${n}" aria-pressed="${[city,sea,null][n]===active}">
+      <span><small>${label}</small><strong>${title}</strong></span>${icon([city,sea,null][n]===active?'check':'next')}</button>`).join('')}</div>`);
+  }
+
   function header(){
     return `<div class="tale-header tale-legacy">
       <h1>${book}暑假的最后一局</h1>
-      ${sea?`<button class="sea-switch" data-story="switch">${icon('swap')}沉星海</button>`:''}
+      ${sea?`<button class="sea-switch" data-story="switch">${icon('swap')}${city?'换篇':'沉星海'}</button>`:''}
       <div class="tale-progress" aria-label="已通过 ${best.length} 关，共 ${missions.length} 关">
         <span aria-hidden="true">${missions.map((_,i)=>`<i class="${i<best.length?'done':''}"></i>`).join('')}</span>
         <b>${pad(best.length)}<small>/${missions.length}</small></b>
@@ -531,7 +567,7 @@ const Story = (() => {
       return `<div class="tale-header sea-head">
         <h1>${star}${Epic.title}</h1>
         <button class="sea-switch" data-sea="chapters" aria-expanded="${!!panel}">${icon(panel?'prev':'down')}${panel?'返回剧情':`章节 <b>${pad(best.length)}/${fights.length}</b>`}</button>
-        <button class="sea-switch" data-story="switch" title="旧篇 · 暑假的最后一局">${icon('swap')}旧篇</button>
+        <button class="sea-switch" data-story="switch" title="选择故事">${icon('swap')}${city?'换篇':'旧篇'}</button>
         <div class="tale-level" role="group" aria-label="剧情难度">
           <span>${icon('level')}难度</span>
           ${XY.levels.map((name,i)=>`<button data-sea="level" data-n="${i}" aria-pressed="${i===level}">${name}</button>`).join('')}
@@ -643,5 +679,380 @@ const Story = (() => {
     return {show(){playing=false;render();},finish,click,escape,keydown};
   }
 
-  return {init, show, finish, escape};
+
+  // A chapter has one fixed comic and one persistent exploration scene.
+  function chronicle(){
+    const {chapters,endings}=Saga, last=chapters.length-1, key='xy-duel/saga/v1';
+    const choices=chapters.flatMap((ch,c)=>ch.spots.flatMap((s,i)=>s.choice?[{...s.choice,c,i}]:[]));
+    const grid=fn=>chapters.map((ch,c)=>ch.spots.map((s,i)=>fn(s,c,i)));
+    const validLevel=n=>Number.isInteger(n)&&!!XY.levels[n];
+    let old;
+    try{old=JSON.parse(localStorage.getItem(key));}catch{}
+    const done=grid((s,c,i)=>old?.done?.[c]?.[i]===true);
+    const medals=grid((s,c,i)=>validLevel(old?.medals?.[c]?.[i])?old.medals[c][i]:-1);
+    const picks={};
+    for(const q of choices){
+      const v=old?.picks?.[q.key];
+      if([0,1].includes(v))picks[q.key]=v;
+      else done[q.c][q.i]=false;
+    }
+    const complete=c=>chapters[c].spots.every((s,i)=>s.optional||done[c][i]);
+    const unlocked=()=>{const c=chapters.findIndex((_,n)=>!complete(n));return c<0?last:c;};
+    const cleared=()=>unlocked()===last&&complete(last);
+    const seen=endings.map((_,i)=>cleared()&&old?.seen?.[i]===true);
+    const routes=endings.map((_,i)=>seen[i]?old?.routes?.[i]:null);
+    let level=validLevel(old?.level)?old.level:1;
+    let c=Number.isInteger(old?.c)&&old.c>=0&&old.c<=unlocked()?old.c:unlocked();
+    let n=Number.isInteger(old?.n)&&chapters[c].spots[old.n]?old.n:0;
+    let end=old?.end===1?1:0, page=0, step='intro', pos=Number.isFinite(old?.pos)?old.pos:.13;
+    let mounted=false, pending=false, report=null;
+    const ch=()=>chapters[c], spot=()=>ch().spots[n];
+    const encounter=()=>Saga.encounter(c,spot().fight,picks);
+    const nextTask=()=>ch().spots.findIndex((s,i)=>!s.optional&&!done[c][i]);
+    const locked=(s,i)=>!s.optional&&!done[c][i]&&i!==nextTask();
+    const data=()=>ch().spots.map((s,i)=>({...s,done:done[c][i],locked:locked(s,i)}));
+    const chapterNumber=()=>`第 ${pad(c+1)} 章`;
+    const comic=()=>['intro','ending','credits'].includes(step);
+    const finale=()=>step==='ending'||step==='credits';
+    const read=t=>typeof t==='function'?t(finale()&&branch()!==end&&routes[end]?routes[end]:picks):t;
+    const branch=()=>Saga.ending({...picks});
+    const escapeText=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+    const paragraphs=t=>escapeText(read(t)).split(/\n+/).filter(Boolean).map(p=>
+      `<p>${p.replace(/「[^」]+」/g,s=>'<strong>'+s+'</strong>')}</p>`).join('');
+    function script(){
+      switch(step){
+        case 'intro':case 'outro':return ch()[step];
+        case 'ending':return endings[end].pages;
+        case 'credits':return [`你已经走过全部 ${chapters.length} 章，读完了 ${seen.filter(Boolean).length} 个结局。\n在「抉择与结局」中改选，可以重读另一段旅程。`];
+        case 'spot':return spot().pages;
+        case 'ready':case 'loss':return [encounter().tip];
+        case 'after':return spot().after?.length?spot().after:['战斗结束，继续探索。'];
+        case 'choice':return [spot().choice.question];
+        case 'reply':return [spot().choice.options[picks[spot().choice.key]].reply];
+      }
+    }
+    if(old?.c===c){
+      if(['intro','walk'].includes(old.step))step=old.step;
+      if(old.step==='outro'&&ch().outro?.length&&complete(c))step='outro';
+      if(cleared()&&['ending','credits'].includes(old.step))step=old.step;
+      if(spot()&&!locked(spot(),n)){
+        if(old.step==='spot'&&spot().pages?.length)step='spot';
+        if(spot().fight&&['ready','loss'].includes(old.step))step='ready';
+        if(old.step==='after'&&(!spot().fight||medals[c][n]>=0))step='after';
+        if(spot().choice&&old.step==='choice')step='choice';
+        if(spot().choice&&old.step==='reply'&&spot().choice.key in picks)step='reply';
+      }
+      if(step===old.step&&Number.isInteger(old.page)&&old.page>=0&&old.page<script()?.length)page=old.page;
+    }
+    function save(){
+      if(mounted)pos=Walk.position();
+      try{localStorage.setItem(key,JSON.stringify({level,c,n,step,pos,page,end,done,medals,picks,seen,routes}));}
+      catch{api.notify('浏览器无法存档，剧情进度仅在本页有效');}
+    }
+    function stop(){
+      if(mounted){Walk.stop();mounted=false;}
+    }
+    function leave(){measure.disconnect();save();stop();}
+    function pause(on){if(mounted)Walk.setPaused(on||step!=='walk');}
+    window.addEventListener('pagehide',()=>{if(mounted)save();});
+    function go(next,at=0){
+      step=next;page=at;
+      if(next==='credits'){
+        seen[end]=true;
+        if(branch()===end)routes[end]={...picks};
+      }
+      save();render();
+    }
+    function enter(i,back=false){
+      if(i<0||i>unlocked())return;
+      stop();c=i;n=0;pos=back ? .87 : .13;report=null;
+      go(back?'walk':'intro');
+    }
+    function depart(dir){
+      if(step!=='walk'||dialog)return;
+      if(dir<0)return enter(c-1,true);
+      if(!complete(c))return;
+      if(ch().outro?.length)go('outro');else nextChapter();
+    }
+    function nextChapter(){
+      if(c===last){end=branch();go('ending');}
+      else enter(c+1);
+    }
+    function visit(i){
+      if(step!=='walk'||dialog||!mounted||!ch().spots[i]||locked(ch().spots[i],i))return;
+      report=null;n=i;Walk.setPaused(true);
+      if(spot().pages?.length)go('spot');else event();
+    }
+    function event(){
+      if(spot().fight)go('ready');
+      else aftermath();
+    }
+    function aftermath(){
+      if(spot().after?.length||report?.won)go('after');
+      else resolve();
+    }
+    function resolve(){
+      const opt=spot().choice;
+      if(opt)go(opt.key in picks?'reply':'choice');
+      else completeSpot();
+    }
+    function completeSpot(){
+      done[c][n]=true;report=null;go('walk');
+    }
+    function advance(){
+      const words=root.querySelector('.city-words.more');
+      if(words&&words.scrollTop+words.clientHeight<words.scrollHeight-3){
+        words.scrollTop+=Math.max(25,words.clientHeight-parseFloat(getComputedStyle(words).lineHeight));
+        checkText();
+        return;
+      }
+      if(page<script().length-1)return go(step,page+1);
+      switch(step){
+        case 'intro': go('walk');break;
+        case 'outro': nextChapter();break;
+        case 'spot': event();break;
+        case 'after': resolve();break;
+        case 'reply': completeSpot();break;
+        case 'ready':case 'loss': battle();break;
+        case 'ending': go('credits');break;
+        case 'credits': journal();break;
+      }
+    }
+    function battle(){
+      if(pending||!spot().fight)return;
+      const f=encounter();
+      pending=true;
+      api.play({hero:ch().hero,opponent:f.id,rule:f.rule||'',exchange:f.exchange,stage:f.stage??ch().stage,level,
+        enemyHp:(f.hp??1)*(level===2?1.08:1),enemyDamage:(f.damage??1)*[.9,1,1.04][level],energyRegen:f.regen??1});
+    }
+    function reward(){
+      return medals[c][n]>=0?{gold:25,gem:0}:{gold:110+c*15,gem:spot().fight.rule?3:2};
+    }
+    function finish(m){
+      if(!pending)return {gold:0,gem:0};
+      pending=false;
+      const won=m.winner===0,loot=won?reward():{gold:0,gem:0};
+      report={won,draw:m.winner<0,loot};
+      if(won){medals[c][n]=Math.max(medals[c][n],level);aftermath();}
+      else go('loss');
+      return loot;
+    }
+    function escape(){
+      if(comic()||step==='walk')api.exit();
+      else if(step==='reply')completeSpot();
+      else if(step==='after')resolve();
+      else go('walk');
+    }
+    function keydown(e){
+      if(pending||step==='walk'||step==='choice'||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey)return;
+      if(!['ArrowLeft','ArrowRight','Space'].includes(e.code))return;
+      e.preventDefault();
+      if(!e.repeat)root.querySelector(e.code==='ArrowLeft'?'[data-city="prev"]':'[data-city="next"]')?.click();
+    }
+
+    function header(){
+      return `<div class="tale-header sea-head city-head">
+        <h1>${book}${Saga.title}</h1>
+        <button class="sea-switch" data-city="chapters">${icon('down')}章节 <b>${pad(c+1)}/${chapters.length}</b></button>
+        <button class="sea-switch" data-story="switch">${icon('swap')}旧篇</button>
+        <div class="tale-level" role="group" aria-label="剧情难度">
+          <span>${icon('level')}难度</span>
+          ${XY.levels.map((name,i)=>`<button data-city="level" data-n="${i}" aria-pressed="${i===level}">${name}</button>`).join('')}
+        </div>
+      </div>`;
+    }
+    function chapterShelf(){
+      popup('章节目录',`<div class="city-list">
+        ${chapters.map((chapter,i)=>{
+          const allowed=i<=unlocked();
+          return `<button class="${allowed?'map'+chapter.stage:''}" data-city="open" data-n="${i}" aria-pressed="${c===i&&!finale()}" ${allowed?'':'disabled'}>
+            <small>${pad(i+1)} ${!allowed?lock:complete(i)?icon('check'):''}</small>
+            <strong>${chapter.title}</strong>
+          </button>`;
+        }).join('')}</div>
+        <div class="city-list-end">
+          <button class="sea-switch" data-city="journal">抉择与结局 ${icon('next')}</button>
+          <button class="sea-switch" data-story="dismiss">返回当前进度</button>
+        </div>`);
+    }
+    function journal(){
+      const all=seen.some(Boolean);
+      popup('抉择与结局',`<div class="city-log"><div class="sea-log">
+        ${choices.map((q,i)=>`<div><p><b>${pad(q.c+1)}</b>${q.key in picks?read(q.question):'尚未抵达'}</p>
+          ${q.key in picks?q.options.map((o,j)=>`<button data-city="change" data-n="${2*i+j}" aria-pressed="${picks[q.key]===j}" ${all?'':'disabled'}>${o.label}</button>`).join(''):lock}</div>`).join('')}</div>
+        <p class="sea-note">${all?'改选后可以查看新的结局。已读结局会保留。':'通关后可以改选，回看每个结局。'}</p>
+        <div class="sea-endings">${endings.map((e,i)=>{
+          const current=all&&branch()===i;
+          return `<button class="button" data-city="ending" data-n="${i}" ${current||seen[i]?'':'disabled'}>
+            ${current?icon('play'):seen[i]?icon('check'):lock}${seen[i]?(current?'当前 · ':'回看 · ')+e.title:current?'当前结局':'未解锁'}</button>`;
+        }).join('')}</div></div>`);
+    }
+    function zoom(){
+      const frame=finale()?endings[end]:ch();
+      popup(frame.title,`<div class="city-pan"><div class="city-poster folio${frame.art}"></div></div>
+        <div class="city-tools">
+          <button data-city="scale" data-n="-1" aria-label="缩小">−</button><output></output>
+          <button data-city="scale" data-n="1" aria-label="放大">＋</button>
+          <button data-city="scale" data-n="0">适应屏幕</button>
+        </div>`,'city-zoom');
+      const pan=dialog.querySelector('.city-pan');
+      scale(pan.clientWidth<640||pan.clientHeight<470?2:0);
+      let drag;
+      pan.onpointerdown=e=>{
+        if(e.pointerType!=='mouse')return;
+        pan.setPointerCapture(e.pointerId);drag=[e.clientX+pan.scrollLeft,e.clientY+pan.scrollTop];
+      };
+      pan.onpointermove=e=>{if(drag){pan.scrollLeft=drag[0]-e.clientX;pan.scrollTop=drag[1]-e.clientY;}};
+      pan.onlostpointercapture=()=>{drag=null;};
+    }
+    function scale(i){
+      const pan=dialog.querySelector('.city-pan'), poster=pan.firstElementChild;
+      const old=Number(pan.dataset.scale)||1, k=i?Math.min(4,Math.max(1,old+i*.5)):1;
+      const x=(pan.scrollLeft+pan.clientWidth/2)/pan.scrollWidth,y=(pan.scrollTop+pan.clientHeight/2)/pan.scrollHeight;
+      pan.dataset.scale=k;poster.style.setProperty('--zoom',k);
+      dialog.querySelector('output').value=k*100+'%';
+      if(i!==2){pan.scrollLeft=pan.scrollWidth*x-pan.clientWidth/2;pan.scrollTop=pan.scrollHeight*y-pan.clientHeight/2;}
+    }
+
+    function click({city,n:value}){
+      if(pending)return;
+      const i=Number(value);
+      switch(city){
+        case 'level':
+          level=i;save();
+          root.querySelectorAll('[data-city="level"]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.n)===level)));
+          break;
+        case 'chapters':chapterShelf();break;
+        case 'open':dismiss(false);enter(i);break;
+        case 'journal':dismiss(false);journal();break;
+        case 'change':
+          if(!seen.some(Boolean))return;
+          picks[choices[Math.floor(i/2)].key]=i%2;
+          save();dismiss(false);journal();break;
+        case 'ending':
+          if(!seen.some(Boolean)||!(seen[i]||i===branch()))return;
+          dismiss(false);end=i;go('ending');break;
+        case 'zoom':zoom();break;
+        case 'scale':scale(i);break;
+        case 'prev':if(page>0)go(step,page-1);break;
+        case 'next':advance();break;
+        case 'return':escape();break;
+        case 'choose':
+          picks[spot().choice.key]=i;
+          go('reply');break;
+        case 'review':report=null;aftermath();break;
+        case 'approach':Walk.approach(i);break;
+        case 'depart':depart(1);break;
+        case 'revisit':go('intro');break;
+      }
+    }
+    function label(){
+      if(page+1<script().length)return step==='spot'&&spot().actions?.[page]||'下一页';
+      if(step==='intro')return '进入探索';
+      if(step==='ready')return medals[c][n]>=0?'重新挑战':'开始战斗';
+      if(step==='loss')return '再试一次';
+      if(step==='outro')return c===last?'翻至终章':'下一章';
+      if(step==='ending')return '终幕';
+      if(step==='credits')return '抉择与结局';
+      if(step==='spot'&&spot().fight)return '战前准备';
+      if(step==='spot'&&spot().after?.length)return '继续';
+      if(step!=='reply'&&spot().choice)return '继续';
+      return '继续探索';
+    }
+    function reading(){
+      const story=script(), total=story.length;
+      const about=step==='ready'||step==='loss', scene=comic();
+      const heading=scene?(finale()?endings[end].title:ch().title):
+        step==='outro'?ch().title:step==='loss'?report?.draw?'平局':'挑战失败':
+        about?XY.byId[ch().hero].name+' 对阵 '+XY.byId[spot().fight.id].name:spot().label;
+      const mode=scene?(step==='credits'?'全篇通关':finale()?`结局 ${pad(end+1)}`:chapterNumber()):
+        about?({hold:'坚守 35 秒',duel:'缴械',tide:'涨潮'}[spot().fight.rule]||'单局决胜'):
+        step==='outro'?'章末':step==='choice'?'抉择':step==='reply'?'回应':report?.won?'胜利':ch().place;
+      const loot=about?reward():step==='after'?report?.loot:null;
+      const close=scene||step==='outro'?'':`<button data-city="return" aria-label="返回场景">${icon('close')}</button>`;
+      return `<div class="city-label"><span>${mode}</span>
+        <small>${pad(page+1)} / ${pad(total)}</small>${close}</div>
+        <h2>${heading}</h2>
+        <div class="city-words" aria-live="polite" ${page+1<total?'data-paged':''}>${paragraphs(story[page])}</div>
+        <div class="city-actions">
+          ${step==='choice'?spot().choice.options.map(({label},j)=>`<button class="button" data-city="choose" data-n="${j}">${label}</button>`).join(''):
+          `${page?`<button data-city="prev">${icon('prev')}上一页</button>`:
+              step==='credits'?`<button data-city="chapters">${book}目录</button>`:
+              about&&medals[c][n]>=0?`<button data-city="review">战后回顾</button>`:''}
+           ${loot&&page===0?`<span class="city-loot">${about?(medals[c][n]>=0?'重玩':'首胜'):'获得'} ${icon('coin')}${loot.gold} ${loot.gem?icon('diamond')+loot.gem:''}</span>`:''}
+           <button class="pixel-btn primary" data-city="next" aria-keyshortcuts="Space ArrowRight">${label()} ${icon(about?'arena':'next')}</button>`}
+        </div>`;
+    }
+    function comicView(){
+      const item=finale()?endings[end]:ch();
+      return `<div class="city-comic cabinet">
+        <button class="city-plate" data-city="zoom" aria-label="放大查看《${item.title}》漫画">
+          <span class="city-art folio${item.art}" role="img" aria-label="${item.title}"></span>
+          <span class="city-caption"><span>${finale()?Saga.title:ch().place} <i>${finale()?'终章':ch().time}</i></span>
+            <b>${icon('full')} 放大</b></span>
+        </button>
+        <article class="city-reader"></article>
+      </div>`;
+    }
+    function street(){
+      return `<div class="city-journey cabinet">
+        <div class="city-route">
+          <button data-city="revisit" title="回看本章漫画">${book}${chapterNumber()} · ${ch().title}</button>
+          <span>${ch().place} <small>${ch().time}</small></span></div>
+        <div class="city-field"><div class="city-walk"></div><article class="city-reader"></article></div>
+        <div class="city-tasks"></div>
+      </div>`;
+    }
+    function tasks(){
+      const required=ch().spots.filter(s=>!s.optional).length;
+      const count=ch().spots.filter((s,i)=>!s.optional&&done[c][i]).length;
+      return `<b>探索 ${count}/${required}</b>
+        ${data().map((s,i)=>`<button class="${s.done?'visited':s.optional?'optional':''}" data-city="approach" data-n="${i}" title="${s.locked?'请先完成上一项':'前往'+s.label}" ${s.locked?'disabled':''}>
+          ${s.locked?lock:s.done?icon('check'):s.fight?icon('arena'):'◆'} ${s.label}${s.optional?'<small>支线</small>':''}
+        </button>`).join('')}
+        ${complete(c)?`<button class="city-exit" data-city="depart">${c===last?'终章':'下一章'} ${icon('next')}</button>`:''}`;
+    }
+    function checkText(){
+      const words=root.querySelector('.city-words'), next=root.querySelector('[data-city="next"]');
+      if(!words||!next)return;
+      const more=words.scrollTop+words.clientHeight<words.scrollHeight-3;
+      if(words.classList.contains('more')===more)return;
+      words.classList.toggle('more',more);
+      next.innerHTML=more?'继续阅读 '+icon('down'):label()+' '+icon(['ready','loss'].includes(step)?'arena':'next');
+    }
+    const measure=new ResizeObserver(checkText);
+    function render(){
+      Sound.score(finale()?12+end:c);
+      const frame=(comic()?'art'+(finale()?endings[end].art:ch().art):'street')+'-'+c;
+      // Preserve the illustration or animated world while only replacing the prose.
+      if(root.firstElementChild?.dataset.frame!==frame){
+        stop();
+        root.innerHTML=header()+(comic()?comicView():street());
+        root.firstElementChild.dataset.frame=frame;
+      }
+      const reader=root.querySelector('.city-reader');
+      measure.disconnect();
+      reader.hidden=step==='walk';
+      if(!reader.hidden)reader.innerHTML=reading();
+      if(!comic()){
+        const bar=root.querySelector('.city-tasks');
+        if(step==='walk')bar.innerHTML=tasks();
+        else bar.replaceChildren(reader.querySelector('.city-actions'));
+        if(!mounted){
+          Walk.mount(root.querySelector('.city-walk'),{stage:ch().stage,hero:ch().hero,weather:ch().weather,
+            spots:data(),start:pos,onSpot:visit,onExit:depart,canBack:c>0,canNext:complete(c)});
+          mounted=true;
+        }else if(step==='walk')Walk.update(data(),complete(c));
+        pause(false);
+      }
+      if(!reader.hidden){
+        const words=reader.querySelector('.city-words');
+        words.onscroll=checkText;measure.observe(words);checkText();
+      }
+    }
+    return {resume(){Sound.score(finale()?12+end:c);},show(){pending=false;render();},finish,click,escape,keydown,pause,leave};
+  }
+
+  function resume(){if(active===city)city.resume();else if(active===sea)Sound.tide();}
+  return {init, show, finish, escape, leave, resume};
 })();

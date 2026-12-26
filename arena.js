@@ -9,6 +9,10 @@ const Battle = (() => {
   const spacing={X:320,Y:560,V:140,T:200,A:520,F:485,R:202,S:495,C:450,M:490,P:418,K:302,B:90,D:370,H:510,Z:475,
     L:445,N:318,G:215,W:380,E:375,J:402,O:491,Q:390,U:235,I:300};
   const inPool=(a,b)=>a.pool&&distance(a.pool,b)<a.pool.r&&b.y>GROUND-88;
+  const disarmed=a=>a.hp*5<=a.max*2;
+  const newTide=dir=>({
+    dir,x:dir===1?-64:W+64,wait:5,warning:1.8,speed:704,height:66,hit:[false,false]
+  });
   const createInput=()=>({held:Array(8).fill(false),pressed:new Set()});
   function fighter(config,side,id=config.picks[side]){
     const h=byId[id], w=gear[config.equip[h.id]];
@@ -26,6 +30,7 @@ const Battle = (() => {
   class Match{
     constructor(config,signal=()=>{},random=Math.random){
       this.config=config;this.signal=signal;this.random=random;this.mode=config.mode;this.level=config.level;
+      this.rule=this.mode===0?config.story?.rule:null;
       this.rivals=roster.filter(h=>h.id!==config.picks[0]).map(h=>h.id);
       if(this.mode===3){
         const first=this.rivals.indexOf(config.picks[1]);
@@ -36,10 +41,12 @@ const Battle = (() => {
     }
     resetRound(){
       const tour=this.mode===3;
-      this.stage=((this.config.stage||0)+(tour?this.round-1:0))%stages.length;
+      this.stage=this.config.story?this.config.stage??0:((this.config.stage||0)+(tour?this.round-1:0))%stages.length;
       this.f=[fighter(this.config,0),fighter(this.config,1,tour?this.rivals[this.round-1]:this.config.picks[1])];
       this.inputs=[createInput(),createInput()];this.shots=[];this.zones=[];this.fx=[];this.pending=[];
-      this.timer=MAX_TIME;this.slow=0;this.shake=0;this.healDelay=0;this.banner=0;
+      this.timer=this.rule==='hold'?35:MAX_TIME;
+      this.tide=this.rule==='tide'?newTide(-1):null;
+      this.slow=0;this.shake=0;this.healDelay=0;this.banner=0;
     }
     start(){this.state='count';this.left=2.4;this.signal('count');}
     setInput(i,key,down){
@@ -111,9 +118,33 @@ const Battle = (() => {
           else if(can(0)&&inRange(0))action=0;
           if(action>=0)i.pressed.add(action+4);
         }
+        if(this.tide&&!this.tide.hit[a.side]&&a.y===GROUND){
+          const wave=this.tide;
+          const arrival=Math.max(0,wave.wait)+(a.x-wave.x)*wave.dir/wave.speed;
+          if(arrival>.17&&arrival<.51&&rand()<[.18,.47,.81][lv]){
+            brain.block=0;i.pressed.add(2);
+          }
+        }
       }
       if(brain.escape>0){brain.move=brain.escapeDir;brain.block=0;}
       i.held[0]=brain.move<0;i.held[1]=brain.move>0;i.held[3]=brain.block>0&&a.energy>8;
+    }
+    tickTide(dt){
+      const wave=this.tide;
+      if((wave.wait-=dt)>0)return;
+      // Two seconds from one off-stage edge to the other. Resolve each fighter
+      // independently so the wave can hit both without awarding either a combo.
+      wave.x+=wave.dir*wave.speed*Math.min(dt,-wave.wait);
+      for(const a of this.f){
+        if(wave.hit[a.side]||!a.hp||distance(a,wave)>46||a.y<=GROUND-wave.height)continue;
+        wave.hit[a.side]=true;
+        const loss=this.hurt(a,32);
+        a.dash=0;a.guard=false;a.vx=wave.dir*920;a.stun=Math.max(a.stun,.12);
+        this.burst(a.x,a.y-20,'#62ebff',1.25);
+        if(loss)this.effect('text',a.x,a.y-94,.62,{color:'#83f1ff',text:'浪 −'+loss});
+        this.shake=Math.max(this.shake,3);this.signal('hit');
+      }
+      if(wave.wait<=-2)this.tide=newTide(-wave.dir);
     }
     step(dt=STEP){
       if(this.paused||this.state==='result')return;
@@ -149,6 +180,7 @@ const Battle = (() => {
         return;
       }
       if(this.mode!==2)this.timer=Math.max(0,this.timer-dt);
+      if(this.rule==='hold'&&this.timer<1e-8)this.timer=0;
       if(this.mode===0||this.mode===3)this.cpu(this.f[1],this.f[0],dt);
       for(const event of this.pending)if((event.delay-=dt)<=0)event.fire();
       this.pending=this.pending.filter(p=>p.delay>0);
@@ -159,6 +191,7 @@ const Battle = (() => {
         p.x=clamp(p.x-sign*diff,48,W-48);q.x=clamp(q.x+sign*diff,48,W-48);
       }
       this.tickShots(dt);this.tickZones(dt);
+      if(this.tide)this.tickTide(dt);
       if(this.mode===2){
         this.healDelay-=dt;
         if(q.hp<=0||this.healDelay<=0&&q.hp<q.max){
@@ -166,16 +199,18 @@ const Battle = (() => {
         }
         return;
       }
-      if(!p.hp||!q.hp||!this.timer){
+      const stop=this.rule==='duel'&&(disarmed(p)||disarmed(q));
+      if(!p.hp||!q.hp||!this.timer||stop){
         const diff=p.hp*q.max-q.hp*p.max;
-        const won=diff===0?-1:diff>0?0:1;this.lastWinner=won;
+        const held=this.rule==='hold'&&p.hp>0;
+        const won=held?0:diff===0?-1:diff>0?0:1;this.lastWinner=won;
         if(won>=0)this.wins[won]++;
         if(this.mode===3){
           if(won!==0||this.round>=this.rivals.length)this.winner=won===0?0:1;
-        }else if(this.config.story)this.winner=won;
+        }else if(this.mode===0&&this.config.story)this.winner=won;
         else if(this.wins.includes(2)||this.round>=3)this.winner=this.wins[0]===this.wins[1]?-1:this.wins[0]>this.wins[1]?0:1;
-        this.state='break';this.left=2.05;this.clear();this.slow=0;this.signal(this.timer?'ko':'time');
-        this.shots=[];this.zones=[];this.pending=[];
+        this.state='break';this.left=2.05;this.clear();this.slow=0;this.signal(this.timer&&!stop?'ko':'time');
+        this.shots=[];this.zones=[];this.pending=[];this.tide=null;
       }
     }
     tickFighter(a,b,dt){
@@ -272,7 +307,7 @@ const Battle = (() => {
     }
     heal(a,amount){
       const delta=clamp(Math.round(amount),0,a.max-a.hp);
-      if(!delta||a.hp<=0)return;
+      if(!delta||a.hp<=0||this.rule==='duel'&&disarmed(a))return;
       a.hp+=delta;
       this.effect('text',a.x,a.y-112,.73,{color:'#95ffbe',text:'+'+delta});
     }
@@ -697,7 +732,9 @@ const Battle = (() => {
       const absorbed=Math.min(b.armor,incoming);
       b.armor-=absorbed;
       if(absorbed)this.effect('text',b.x,b.y-122,.56,{text:'吸收 '+absorbed,color:'#ffea9c'});
-      const damage=Math.min(b.hp,incoming-absorbed);
+      // Even lethal damage and burn ticks stop short of killing a sparring partner.
+      const limit=this.rule==='duel'?Math.max(0,b.hp-1):b.hp;
+      const damage=Math.min(limit,incoming-absorbed);
       b.hp-=damage;return damage;
     }
     hit(a,b,amount,kick,stun,launch=false,note=false,impactDir=beyond(a,b)){

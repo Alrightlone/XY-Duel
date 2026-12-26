@@ -73,6 +73,7 @@
     </div>`;
     $('hud').innerHTML=fighterHud(match.f[0],0)+`<div class="clock"><div class="timer" id="timer"></div><div id="round"></div></div>`+fighterHud(match.f[1],1);
     const stageEl=canvas.parentElement;
+    stageEl.dataset.rule=storyBattle?.rule||'';
     stageEl.querySelector('.entrances')?.remove();
     if(match.state!=='idle'&&p.mode!==2&&(match.round===1||p.mode===3)){
       const [a,b]=match.f.map(f=>f.h.id);
@@ -91,7 +92,7 @@
     const text=p.mode===2?'∞':String(Math.ceil(match.timer)).padStart(2,'0');
     if($('timer').textContent!==text)$('timer').textContent=text;
     $('timer').classList.toggle('urgent',match.timer<11);
-    const round=storyBattle?'STORY':p.mode===2?'TRAINING':p.mode===3?'STAGE '+match.round:'ROUND '+match.round;
+    const round=storyBattle?({hold:'坚守',duel:'缴械',tide:'涨潮'}[storyBattle.rule]||'STORY'):p.mode===2?'TRAINING':p.mode===3?'STAGE '+match.round:'ROUND '+match.round;
     if($('round').textContent!==round)$('round').textContent=round;
     for(const [i,a] of match.f.entries()){
       const life=a.hp+' / '+a.max;
@@ -225,7 +226,7 @@
   }
   function go(where,finished=null){
     if(playing()&&where!==page){pause();return;}
-    if(page==='story'&&where!==page)Sound.stop();
+    if(page==='story'&&where!==page){Story.leave();Sound.stop();}
     if(page!==where){SelectScreen.cancelAll();page=where;menu='';window.scrollTo(0,0);}
     $('arena').hidden=page!=='arena';$('story').hidden=page!=='story';$('book').hidden=!['heroes','shop'].includes(page);
     for(const nav of $$('nav button')){
@@ -476,7 +477,7 @@
       case 'audio':case 'toggle':{
         const k=act==='audio'?'audio':val;
         p[k]=!p[k];save();Sound.unlock();if(playing()&&!match.paused)Sound.start();
-        if(page==='story'&&$('story').querySelector('.sea-head'))Sound.tide();
+        if(page==='story')Story.resume();
         if(act==='toggle'){
           button.querySelector('span').textContent=p[k]?'开':'关';button.setAttribute('aria-pressed',String(p[k]));
           if(k==='classic'){Art.render(c,match,p);if(page==='heroes'||page==='shop')renderBook();}
@@ -614,13 +615,14 @@
   document.addEventListener('contextmenu',e=>{if(playing()&&e.target.closest('.deck'))e.preventDefault();});
   function away(){if(playing()&&!modal)pause();Sound.stop();}
   window.addEventListener('blur',away);
-  function resumeStory(){if(page==='story'&&!document.hidden&&$('story').querySelector('.sea-head'))Sound.tide();}
+  function resumeStory(){if(page==='story'&&!document.hidden)Story.resume();}
   window.addEventListener('focus',resumeStory);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else resumeStory();last=0;});
   document.addEventListener('fullscreenchange',()=>{$('full').title=document.fullscreenElement?'退出全屏':'全屏';});
   for(const el of $$('[data-ico]'))el.innerHTML=icon(el.dataset.ico);
   Story.init({root:$('story'),portrait,icon,play:launchStory,exit:()=>go('arena'),notify:notice,hero:()=>byId[p.picks[0]]});
   wallet();init();requestAnimationFrame(frame);
+  if(new URLSearchParams(location.search).get('story')==='city')go('story');
   Offline.init(open);
   if(!stored)notice('无法读取本地存档，已使用初始设置');
 })();

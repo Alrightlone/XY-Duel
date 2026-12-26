@@ -1,0 +1,111 @@
+/* The canvas and far landscape share the same ground at 450/522 of the scene. */
+.walk-stage{
+  width:100%;height:100%;aspect-ratio:2.26;position:relative;isolation:isolate;overflow:hidden;
+  background:#111c38;container-type:size;touch-action:manipulation;--pin:#ffd15e;
+  font-family:var(--pixel,monospace);user-select:none;-webkit-user-select:none;
+}
+.walk-back,.walk-field,.walk-pins,.walk-stage::after{position:absolute;inset:0;display:block}
+.walk-back{
+  width:max(115%,245cqh);height:100%;background-size:100% max(100%,42cqw);background-repeat:no-repeat;
+  background-position:left 86%;pointer-events:none;will-change:transform;image-rendering:pixelated;
+}
+.walk-back::after,.walk-stage::after{content:'';pointer-events:none}
+.walk-back::after{position:absolute;inset:0}
+.walk-stage[data-weather=night] .walk-back::after{background:linear-gradient(#0a144d46,#1e155c18 60%,#090c2a46)}
+.walk-stage[data-weather=rain] .walk-back::after{background:linear-gradient(#061a4194,#20375c48 60%,#0b194951)}
+.walk-stage[data-weather=ash] .walk-back::after{background:linear-gradient(#35134463,#ac441317)}
+.walk-stage::after{
+  z-index:1;background:linear-gradient(#020b2366,transparent 25%,transparent 78%,#03091a63),
+    linear-gradient(90deg,#03091836,transparent 10%,transparent 90%,#03091836);
+}
+.walk-field{width:100%;height:100%;cursor:crosshair;image-rendering:pixelated;touch-action:manipulation}
+.walk-pins{pointer-events:none;z-index:2}
+.walk-marker,.walk-way{
+  position:absolute;pointer-events:auto;gap:.46em;
+  height:clamp(30px,7.8cqh,39px);padding:0 .65em;
+  border:2px solid var(--pin);color:#ffeeba;background:#12172df2;
+  font:clamp(14px,min(2.2cqw,4.15cqh),21px)/1 var(--pixel,monospace);
+  box-shadow:inset 0 -3px #384365,0 2px 0 2px #090e20,0 4px 10px #02071955;
+  text-shadow:0 2px #11142d;white-space:nowrap;
+}
+.walk-stage .walk-marker{
+  bottom:46%;translate:-50% 0;max-width:min(40cqw,18em);
+  left:clamp(var(--edge),var(--anchor),calc(100% - var(--edge)));
+}
+.walk-marker span{display:block;overflow:hidden;text-overflow:ellipsis;padding:.15em 0}
+.walk-marker.is-high{bottom:54%}
+.walk-marker.is-exit{bottom:40%}
+.walk-stage .walk-marker.is-leap{bottom:72%}
+.walk-marker::after{
+  content:'';position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;
+  width:13px;height:8px;background:var(--pin);
+  clip-path:polygon(0 0,100% 0,100% 33%,80% 33%,80% 66%,60% 66%,60% 100%,40% 100%,40% 66%,20% 66%,20% 33%,0 33%);
+}
+.walk-marker::before,.walk-controls button::after{
+  content:'';position:absolute;inset:-7px -4px;pointer-events:auto;
+}
+.walk-marker i{
+  display:inline-flex;justify-content:center;align-items:center;min-width:1em;height:1em;
+  font-family:var(--font,system-ui);font-weight:900;font-size:.95em;color:#191529;background:var(--pin);
+  text-shadow:none;clip-path:polygon(13% 0,87% 0,87% 13%,100% 13%,100% 87%,87% 87%,87% 100%,13% 100%,13% 87%,0 87%,0 13%,13% 13%);
+}
+.walk-marker.is-goal{background:#402336f5}
+.walk-marker.is-done{--pin:#75ebcd;color:#afffe8}
+.walk-marker:disabled{--pin:#a6b2cb;color:#d2d9ea;opacity:.86;cursor:default}
+.walk-stage .walk-marker.is-near,.walk-marker:enabled:hover{
+  z-index:3;background:#ffda72;--pin:#fff8c7;color:#251828;
+  text-shadow:none;box-shadow:inset 0 -3px #d79134,0 2px 0 2px #131733,0 0 18px #ffd6554f;
+}
+.walk-marker kbd,.walk-hint kbd{font:bold .86em/1 system-ui,sans-serif}
+.walk-marker kbd{display:none;color:#ffea93;background:#231931;padding:.18em .35em}
+.walk-marker.is-near kbd{display:block}
+.walk-marker.is-near i{display:none}
+.walk-stage .walk-way{
+  top:16%;right:14px;z-index:2;background:#101732df;max-width:46cqw;
+  overflow:hidden;text-overflow:ellipsis;padding-right:1.7em;
+}
+.walk-way.west{left:14px;right:auto;padding-left:1.7em;padding-right:.65em}
+.walk-way::after{
+  position:absolute;content:'';width:.65em;height:.65em;right:.55em;background:var(--pin);
+  clip-path:polygon(0 0,45% 0,100% 50%,45% 100%,0 100%,55% 50%);
+}
+.walk-way.west::after{left:.55em;right:auto;scale:-1 1}
+.walk-way:hover{background:#47303d}
+.walk-hint{
+  display:flex;align-items:center;gap:.35em;position:absolute;z-index:2;left:50%;bottom:2.1%;translate:-50% 0;
+  color:#ddebff;background:#0a1329d9;border:1px solid #5e728d;padding:.3em .72em;pointer-events:none;
+  white-space:nowrap;font-size:clamp(13px,min(1.5cqw,3.7cqh),18px);
+}
+.walk-hint kbd{color:#d5eaff;display:inline-block;background:#243556;padding:.1em .25em .15em;border:1px solid #8ea8c9;border-bottom-width:2px}
+.walk-hint kbd:nth-of-type(n+3){margin-left:.8em}
+.walk-controls{display:none;position:absolute;left:2%;right:2%;bottom:3.6%;pointer-events:none;z-index:3;justify-content:space-between}
+.walk-controls>div{display:flex;gap:clamp(5px,1.5cqw,13px)}
+.walk-controls button{
+  position:relative;display:grid;place-items:center;pointer-events:auto;touch-action:none;
+  width:clamp(44px,min(12.3cqw,19cqh),70px);aspect-ratio:1;color:#ddfaff;
+  font:clamp(17px,min(6cqw,8cqh),25px)/1 var(--pixel,monospace);
+  border:2px solid #98d6efc9;background:linear-gradient(#204166be,#0b1832d9);
+  box-shadow:inset 0 -4px #365379,0 2px 0 2px #04081d;backdrop-filter:blur(2px);
+  border-radius:21%;text-shadow:0 2px #0d1733;
+}
+.walk-controls [data-walk=act]{color:#fff4bc;border-color:#ffe588;box-shadow:inset 0 -4px #866039,0 2px 0 2px #04081d;font-size:clamp(16px,min(4.6cqw,7.4cqh),22px)}
+.walk-controls button.ready{background:#ffce55;color:#2d1d26;text-shadow:none}
+.walk-controls button.held{background:#b7f4ff;color:#132240;text-shadow:none;transform:translateY(2px)}
+.walk-stage.is-paused :is(.walk-pins,.walk-hint,.walk-controls,.walk-way){display:none}
+.walk-stage.is-paused .walk-field{pointer-events:none}
+@container (max-width:680px){
+  .walk-marker,.walk-way{font-size:clamp(13px,3.85cqw,18px)}
+  .walk-hint{display:none}
+  .walk-controls{display:flex}
+  .walk-marker.is-near kbd{display:none}
+  .walk-marker.is-near i{display:inline-flex}
+}
+@media (pointer:coarse),(hover:none){
+  .walk-controls{display:flex}
+  .walk-hint,.walk-marker.is-near kbd{display:none}
+  .walk-marker.is-near i{display:inline-flex}
+}
+@media (prefers-reduced-motion:no-preference){
+  .walk-marker.is-goal::after{animation:walk-bob 1s steps(5,end) infinite alternate}
+  @keyframes walk-bob{to{margin-top:4px}}
+}

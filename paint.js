@@ -384,6 +384,18 @@ const Art = (() => {
       txt(c,stars,W/2,G+42,20,'#999','monospace',0);
       return;
     }
+    if(m.stage>=7){
+      const rain=m.stage===7||m.stage===10,forge=m.stage===11||m.stage===9;
+      for(let i=0;i<(rain?118:47);i++){
+        const x=(i*587+Math.sin(i+t)*12+t*(rain?-126:61)+W*24)%(W+44)-20;
+        const phase=(i*431+t*(rain?520+i%8*27:18+i%5*8))%475;
+        c.globalAlpha=.41+.24*Math.sin(t*2+i);
+        if(rain)line(c,[x+2,phase-11,x,phase],i%2?'#b1e1ff':'#86a6b2',1.5);
+        else if(forge)box(c,x,455-phase,3,5,i%3?'#ff913a':'#ffe8ac');
+        else box(c,x,phase,5,2,'#fff5af');
+      }
+      c.globalAlpha=1;return;
+    }
     if(m.stage===5||m.stage===6){
       const port=m.stage===5;
       for(let i=0;i<42;i++){
@@ -442,6 +454,60 @@ const Art = (() => {
     }
     c.globalAlpha=1;
   }
+  function tide(c,wave,player){
+    if(wave.wait>wave.warning)return;
+    const d=wave.dir,foam='#baffff',sea='#14bced';
+    c.save();
+    if(wave.wait>0){
+      // Keep the countdown under the floor line, clear of fighters and health bars.
+      const p=1-wave.wait/wave.warning,pulse=Math.sin(p*PI*5)**2;
+      const x=d===1?0:W;
+      glow(c,x,G-24,138,'#28eaffb8',.88);
+      c.save();c.translate(x,G+33);c.scale(d,1);
+      for(let i=0;i<3;i++){
+        const u=19+i*32+pulse*12;
+        line(c,[u,-20,u+18,0,u,20],ink,13);
+        line(c,[u,-20,u+18,0,u,20],i===0?foam:gold,7);
+      }
+      c.restore();
+      c.translate(W/2,G+34);
+      poly(c,[-145,-25,145,-25,164,0,145,25,-145,25,-164,0],'#07132bee',foam,2);
+      for(const x of [-129,107]){
+        c.save();c.translate(x+11,0);c.scale(d,1);
+        for(const u of [-12,2])line(c,[u,-10,u+9,0,u,10],gold,5);
+        c.restore();
+      }
+      txt(c,'涨潮预警',0,-2,30,white,'Fusion',3);
+      box(c,-141,20,282,5,'#134675');
+      box(c,d===1?-141:141-282*p,20,282*p,5,p>.75?gold:sea);
+    }else{
+      c.translate(wave.x,G);c.scale(d,1);
+      const phase=-wave.wait*13,y=-wave.height+3*Math.sin(phase);
+      glow(c,0,-23,117,'#3cd6ffb8',.61);
+      const water=c.createLinearGradient(0,y,0,5);
+      water.addColorStop(0,foam);water.addColorStop(.46,sea);water.addColorStop(1,'#2440b6');
+      const crest=[-118,2,-81,-9,-56,-26,-36,y+21,-17,y+4,1,y,26,y+4,41,y+18,
+        46,y+34,34,y+29,26,y+36,17,y+27,4,y+26,-3,y+38,6,-14,39,-5,51,5];
+      poly(c,crest,water,'#074d83',5);
+      line(c,crest,foam,4);
+      line(c,[-68,-4,-46,-17,-29,y+26,-12,y+12,13,y+10,29,y+17],white,3);
+      line(c,[-44,2,-23,-24,-20,y+26,-18,-15,10,1],sea,3);
+      for(let i=0;i<11;i++){
+        const q=(i*.71-wave.wait*2.2)%1;
+        circle(c,34+i%4*6-96*q,y+18-82*q+124*q*q,1+3*(1-q),foam);
+      }
+      line(c,[-43,9,43,9],foam,3);
+    }
+    c.restore();
+    const arrival=Math.max(0,wave.wait)+(player.x-wave.x)*d/wave.speed;
+    if(!wave.hit[0]&&player.y===G&&arrival>.08&&arrival<.52){
+      // A jump is shorter than the crossing. Show the cue only near the player.
+      c.save();c.translate(clamp(player.x,91,W-91),G+34);
+      poly(c,[-78,-23,78,-23,87,0,78,23,-78,23,-87,0],'#10213b',gold,3);
+      for(const x of [-57,57])line(c,[x-11,6,x,-6,x+11,6],gold,5);
+      txt(c,'跳起',0,0,31,white,'Fusion',3);c.restore();
+    }
+  }
   function render(c,m,options){
     const t=m.time,classic=options.classic,human=!classic&&options.form==='human';
     c.clearRect(0,0,W,H);c.save();c.imageSmoothingEnabled=false;
@@ -457,13 +523,20 @@ const Art = (() => {
     for(const s of m.shots)missile(c,s,classic);
     for(const e of m.fx)if(!behindActor(e))effect(c,e,classic,human?m:null);
     c.restore();
+    if(m.state==='fight'&&m.tide)tide(c,m.tide,m.f[0]);
     if(m.state==='count'||m.banner>0||m.state==='break'){
-      const which=m.state==='break'?(m.lastWinner<0?'DRAW':m.timer?'K.O.':'TIME'):m.state==='count'?String(Math.ceil(m.left/.8)):'FIGHT!';
+      const held=m.rule==='hold'&&m.lastWinner===0,spar=m.rule==='duel';
+      const result=m.lastWinner<0?'DRAW':held?'CLEAR!':!m.timer?'TIME':spar?'HALT!':'K.O.';
+      const which=m.state==='break'?result:m.state==='count'?String(Math.ceil(m.left/.8)):'FIGHT!';
       c.save();if(m.banner>0)c.globalAlpha=Math.min(1,m.banner*4);
       txt(c,which,W/2,H*.54,which.length>1?61:81,gold,'Press',12);
-      if(m.state==='break'&&m.lastWinner>=0)txt(c,(m.lastWinner?(m.mode===1?'2P':'CPU'):'1P')+' 拿下本局',W/2,H*.7,27,white,'Fusion',6);
+      if(m.state==='break'&&m.lastWinner>=0){
+        const caption=held?(m.timer?'击退了对手':'守住了擂台'):spar?(m.lastWinner?'切磋结束 · 对手胜出':'切磋结束 · 你胜出'):
+          (m.lastWinner?(m.mode===1?'2P':'CPU'):'1P')+' 拿下本局';
+        txt(c,caption,W/2,H*.7,27,white,'Fusion',6);
+      }
       c.restore();
     }
   }
-  return {render,drawItem,letter,sword,actor,vs};
+  return {render,drawItem,letter,sword,actor,vs,weapon};
 })();
