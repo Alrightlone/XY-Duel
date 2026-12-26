@@ -1,5 +1,5 @@
 'use strict';
-importScripts('./offline-files.js');
+importScripts('./offline-files.js?v=26');
 const root=new URL(self.registration.scope);
 const prefix='xy-duel:game:'+root.pathname+':';
 const cacheName=prefix+self.XY_OFFLINE.release;

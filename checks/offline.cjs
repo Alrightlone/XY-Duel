@@ -50,7 +50,7 @@ async function check(engine){
       return files.length;
     });
     assert.ok(count>0);
-    await tap('nav [data-val=story]');await tap('[data-story=battle]');
+    await tap('nav [data-val=story]');await tap('[data-sea=battle]');
     await tap('[data-act=pause]');await tap('[data-act=leave]');
     await tap('nav [data-val=arena]');
     await tap('[data-act=film]');

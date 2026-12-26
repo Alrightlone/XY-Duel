@@ -8,7 +8,7 @@ const SelectScreen=(()=>{
   const directions=[['KeyA','KeyD','KeyW','KeyS'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown']];
   const previous=['',''];
   const rolls=[null,null];
-  const paintingClass=h=>['','second-page','third-page','fourth-page'][Math.floor(h.index/4)];
+  const paintingClass=h=>['','second-page','third-page','fourth-page','fifth-page','sixth-page','seventh-page'][Math.floor(h.index/4)];
   let ratio=1;
   const observer=new ResizeObserver(([entry])=>{
     const {width,height}=entry.contentRect;
@@ -149,9 +149,10 @@ const SelectScreen=(()=>{
   // so the independently drawn hero is always the last stop.
   function route(faces,target,i){
     const cols=getComputedStyle(faces).gridTemplateColumns.split(' ').length;
-    const path=cols===6
-      ?[0,1,2,3,4,5,11,10,15,14,9,8,13,12,7,6]
-      :[0,1,2,3,7,11,15,14,13,12,8,9,10,6,5,4];
+    const path={
+      4:[0,1,2,3,7,11,15,19,23,22,25,24,21,20,16,17,18,14,10,6,5,9,13,12,8,4],
+      7:[0,1,2,3,4,5,6,13,20,19,12,11,10,9,8,15,16,17,18,25,24,23,22,21,14,7]
+    }[cols];
     if(i)path.reverse();
     const cut=path.indexOf(byId[target].index)+1;
     return path.slice(cut).concat(path.slice(0,cut)).map(j=>roster[j]);
@@ -202,7 +203,7 @@ const SelectScreen=(()=>{
     // Ease out over the last few faces. The strip, cursor and sound use one
     // clock so frames skipped on a slower phone never delay the reveal.
     const pos=(r.path.length-1)*(1-(1-t)**1.9);
-    const index=r.reduced?Math.floor(t*4)*4:Math.round(pos);
+    const index=r.reduced?Math.floor(t*4)*6:Math.round(pos);
     if(r.at!==index){
       r.cells[r.at]?.classList.remove('passing');
       r.at=index;
@@ -247,11 +248,11 @@ const SelectScreen=(()=>{
   function updateRolls(now){
     for(const r of rolls){
       if(!r)continue;
-      const t=Math.max(0,now-r.start)/(r.reduced?380:1350);
+      const t=Math.max(0,now-r.start)/(r.reduced?380:1580);
       if(t>=1)finish(r.i,true);else slide(r,t);
     }
   }
   function settle(){finish(0,false);finish(1,false);}
   function animate(t){if(!reduce.matches)versus(t);}
-  return {draw,hints,animate,mapButton,navigate,shuffle,updateRolls,settle,override,cancelAll};
+  return {paintingClass,draw,hints,animate,mapButton,navigate,shuffle,updateRolls,settle,override,cancelAll};
 })();

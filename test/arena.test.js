@@ -12,8 +12,8 @@ function battle(first='X',second='Y',mode=1,events=[],config={}){
 function tap(m,k,i=0){m.setInput(i,k,true);m.setInput(i,k,false);}
 test('everyone is playable on both sides, with or without currency and previous unlocks',()=>{
   const roster=XY.roster.map(h=>h.id);
-  assert.equal(roster.length,16);
-  assert.equal(new Set(roster).size,16);
+  assert.equal(roster.join(''),'XYVTAFRSCMPKBDHZLNGWEJOQUI');
+  assert.equal([...roster].sort().join(''),'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   assert.deepEqual([...XY.classicOrder].sort(),[...roster].sort());
   for(const p of [XY.defaults(),XY.restore({unlocked:['X','Y'],gold:0,gem:0})]){
     assert.deepEqual(p.unlocked,roster);
@@ -54,7 +54,7 @@ test('starting opponent in a gauntlet is selectable without skipping a rival',()
   for(const h of XY.roster){
     XY.selectHero(p,1,h.id);const m=new Match(p);
     assert.equal(m.f[1].h.id,h.id);assert.equal(m.rivals[0],h.id);
-    assert.equal(new Set(m.rivals).size,15);assert.ok(!m.rivals.includes(p.picks[0]));
+    assert.equal(new Set(m.rivals).size,25);assert.ok(!m.rivals.includes(p.picks[0]));
   }
 });
 test('held basic attack, jump, finite range and blocking',()=>{
@@ -67,12 +67,13 @@ test('held basic attack, jump, finite range and blocking',()=>{
   assert.ok(jump.f[1].y<GROUND);assert.equal(jump.f[1].hp,900);
   play(.6,jump);assert.equal(jump.f[1].y,GROUND);
 });
-test('all 64 actions attack, heal, reposition or defend and obey resource limits',()=>{
+test('all 104 actions attack, heal, reposition or defend and obey resource limits',()=>{
   for(const h of XY.roster)for(let k=0;k<4;k++){
     const m=battle(h.id),a=m.f[0];m.f[1].x=509;
-    if(k===2&&['C','H'].includes(h.id))a.hp-=100;
+    if(k===2&&['C','H','L'].includes(h.id))a.hp-=100;
     tap(m,4+k);m.step();assert.ok(a.cd[k]>0);assert.equal(a.energy,100-h.skills[k][2]);
     if(k===2&&h.id==='B')assert.ok(a.parry>0);
+    if(k===2&&h.id==='E')assert.ok(a.shield>0);
     play(1.55,m);
     if(h.id==='F'&&k===2)assert.ok(!a.mirror&&a.cd[k]>0);
     else if(h.id==='S'&&k===2)assert.ok(a.x<340);
@@ -81,6 +82,10 @@ test('all 64 actions attack, heal, reposition or defend and obey resource limits
     else if(h.id==='C'&&k===2)assert.equal(a.hp,a.max-15);
     else if(h.id==='H'&&k===2)assert.equal(a.hp,a.max-25);
     else if(h.id==='P'&&k===2)assert.deepEqual(m.f.map(f=>f.x),[509,340]);
+    else if(h.id==='L'&&k===2)assert.equal(a.hp,a.max-55);
+    else if(h.id==='W'&&k===2)assert.ok(a.y<GROUND);
+    else if(h.id==='E'&&k===2)assert.equal(a.shield,0);
+    else if(h.id==='O'&&k===2)assert.equal(a.armor,35);
     else assert.ok(m.stats[0].damage>0,h.id+' action '+k);
     if(k===2&&h.id==='Y')assert.ok(a.x<340);
   }
@@ -116,7 +121,7 @@ test('CPU can autonomously finish a match with each hero on each level',()=>{
     assert.ok(m.stats[1].damage>=2000);
   }
 });
-test('seeded mixed input across all 256 matchups stays bounded and finite',()=>{
+test('seeded mixed input across all 676 matchups stays bounded and finite',()=>{
   for(const h of XY.roster)for(const opp of XY.roster){
     const m=battle(h.id,opp.id,0),rand=rng(2026);
     for(let i=0;i<12000&&m.state!=='result';i++){
@@ -139,11 +144,13 @@ test('old profiles keep balances, gear, stats, record and picks with the full ro
   assert.deepEqual(XY.restore(p),p);
 });
 test('form, stage, gauntlet record and difficulty persist independently',()=>{
-  assert.equal(XY.stages.length,5);
-  const p={...XY.defaults(),form:'letter',mode:3,stage:4,level:0,record:15,picks:['M','Z']};
-  assert.ok(XY.purchase(p,'Z',3,'gem'));
-  assert.deepEqual(XY.restore(JSON.parse(JSON.stringify(p))),p);
-  const bad=XY.restore({form:'bad',stage:5,level:3,record:16});
+  assert.equal(XY.stages.length,7);assert.deepEqual(XY.stages.slice(5),['沉星港','天灯塔']);
+  for(const [stage,record,picks] of [[4,15,['M','Z']],[6,25,['L','N']]]){
+    const p={...XY.defaults(),form:'letter',mode:3,stage,level:0,record,picks};
+    assert.ok(XY.purchase(p,picks[1],3,'gem'));
+    assert.deepEqual(XY.restore(JSON.parse(JSON.stringify(p))),p);
+  }
+  const bad=XY.restore({form:'bad',stage:7,level:3,record:26});
   assert.deepEqual([bad.form,bad.stage,bad.level,bad.record],['human',0,1,0]);
 });
 test('ice mirror redirects projectiles once, freeze halts movement, burn detonates and music heals',()=>{
@@ -160,16 +167,16 @@ test('hook pulls only when the opponent does not guard',()=>{
   const m=battle('R');tap(m,5);play(.96,m);assert.ok(m.f[1].x<500);
   const defended=battle('R');defended.setInput(1,3,true);tap(defended,5);play(1,defended);assert.equal(defended.f[1].x,940);
 });
-test('15 unique rivals refill life and cycle five stages without overriding difficulty',()=>{
+test('25 unique rivals refill life and cycle seven stages without overriding difficulty',()=>{
   for(const h of XY.roster)for(let level=0;level<3;level++){
-    const events=[],m=battle(h.id,h.id==='X'?'Y':'X',3,events,{level,stage:4}),visited=new Set();
-    for(let i=0;i<15;i++){
-      assert.equal(m.stage,(4+i)%5);assert.equal(m.level,level);assert.equal(m.round,i+1);
+    const events=[],m=battle(h.id,h.id==='X'?'Y':'X',3,events,{level,stage:6}),visited=new Set();
+    for(let i=0;i<25;i++){
+      assert.equal(m.stage,(6+i)%7);assert.equal(m.level,level);assert.equal(m.round,i+1);
       assert.equal(m.f[0].hp,m.f[0].max);assert.equal(m.state,'fight');
       assert.notEqual(m.f[1].h.id,h.id);visited.add(m.f[1].h.id);
       m.f[0].hp=100;m.f[1].hp=0;play(4.51,m);
     }
-    assert.equal(visited.size,15);assert.equal(m.state,'result');assert.equal(m.winner,0);
+    assert.equal(visited.size,25);assert.equal(m.state,'result');assert.equal(m.winner,0);
     assert.equal(events.filter(e=>e==='end').length,1);
   }
   const loss=battle('X','Y',3);loss.f[0].hp=0;play(3,loss);assert.equal(loss.state,'result');assert.equal(loss.winner,1);
@@ -278,4 +285,89 @@ test('Mirror dashes leave separate snapshots and airborne KOs settle on the stag
   m.f[1].hp=0;m.f[1].y=GROUND-130;m.f[1].vy=-100;
   play(.5,m);assert.equal(m.state,'break');assert.equal(m.f[1].y,GROUND);
   assert.equal(m.f[1].hp,0);assert.equal(m.lastWinner,0);
+});
+
+test('all heroes have four abilities, profile ratings and distinct classic weapon art',()=>{
+  const glyphs=new Set();
+  for(const h of XY.roster){
+    assert.ok(h.kind&&h.name&&h.en&&h.blurb);
+    assert.equal(h.skills.length,4);assert.ok(h.skills.every(skill=>skill[0]&&skill[5]));
+    assert.equal(h.stats.length,4);assert.ok(h.stats.every(v=>v>=0&&v<=100));
+    for(let i=0;i<4;i++){
+      const rows=XY.glyphs(h.id,i);
+      assert.ok(rows.length>=3&&rows.every(row=>/^[ -~]+$/.test(row)));
+      if(i===0)glyphs.add(rows.join('|'));
+    }
+  }
+  assert.equal(glyphs.size,26);
+});
+test('L stores three souls and can choose between healing and stronger lanterns',()=>{
+  for(const key of [6,7]){
+    const m=duel('L'),a=m.f[0];a.hp-=130;
+    tap(m,5);play(.5,m);tap(m,4);play(.5,m);assert.equal(a.souls,3);
+    tap(m,key);play(1.5,m);assert.equal(a.souls,0);
+    if(key===6)assert.equal(a.hp,a.max-25);
+    else assert.equal(m.stats[0].damage,78+39+3*(54+18));
+  }
+  const guard=duel('L');guard.setInput(1,3,true);tap(guard,5);play(.5,guard);assert.equal(guard.f[0].souls,0);
+});
+test('N ferry extends a slash and takes the ferryman beyond normal dash range',()=>{
+  const m=duel('N',640),[a,b]=m.f;
+  tap(m,5);play(.5,m);const berth=a.boat.x;
+  tap(m,6);play(.4,m);assert.ok(a.x>b.x);assert.equal(Math.round(a.x),berth);
+  assert.equal(m.stats[0].damage,71+85);
+  const far=duel('N',320);tap(far,5);play(.45,far);far.f[1].x=1160;
+  tap(far,4);play(1.2,far);assert.equal(far.stats[0].damage,71+42);
+});
+test('G wall stores a volley and consumes all three hits in its shield wave',()=>{
+  const m=duel('G',530);tap(m,5);tap(m,5,1);play(.95,m);
+  assert.equal(m.f[0].wall.hits,3);assert.equal(m.stats[1].damage,0);
+  tap(m,6);play(1,m);assert.equal(m.f[0].wall,null);assert.equal(m.stats[0].damage,62+60);
+});
+test('W glides at altitude, aims the feather down and boosts the aerial ultimate',()=>{
+  const m=duel('W'),a=m.f[0];tap(m,6);play(.4,m);assert.ok(a.y<GROUND-120);
+  tap(m,4);play(.4,m);assert.equal(m.stats[0].damage,51);
+  tap(m,7);play(2.3,m);assert.equal(m.stats[0].damage,51+52*4);
+  assert.equal(a.glide,0);assert.equal(a.y,GROUND);
+});
+test('E shield restores energy and leaves one echo on the next sound wave',()=>{
+  const m=duel('E'),a=m.f[0];tap(m,6);tap(m,4,1);play(.46,m);
+  assert.equal(a.hp,a.max-19);assert.ok(a.energy>92&&a.echo>0);
+  tap(m,4);play(.65,m);assert.equal(m.stats[0].damage,39+20);assert.equal(a.echo,0);
+  tap(m,4);play(.6,m);assert.equal(m.stats[0].hits,3);
+});
+test('J ink pool binds a hit and is consumed for bonus damage by the finishing stroke',()=>{
+  const m=duel('J');tap(m,5);play(.42,m);tap(m,4);play(.39,m);
+  assert.ok(m.f[1].root>0);tap(m,7);play(.9,m);
+  assert.equal(m.stats[0].damage,70+39+176+42);assert.equal(m.f[0].pool,null);
+});
+test('O saves sunlight only while idle and spends it on armor or damage',()=>{
+  const m=duel('O'),a=m.f[0];m.setInput(0,3,true);play(1.4,m);assert.equal(a.solar,0);
+  m.setInput(0,3,false);play(3.2,m);assert.equal(a.solar,3);
+  tap(m,6);tap(m,4,1);play(.5,m);
+  assert.equal(a.armor,35+3*22-38);assert.equal(a.hp,a.max);assert.equal(a.solar,0);
+  play(4,m);assert.equal(a.armor,0);tap(m,7);play(.9,m);
+  assert.equal(m.stats[0].damage,171+3*18);
+  const fire=duel('O',300,'A'),sun=fire.f[0];
+  tap(fire,5,1);play(.5,fire);assert.ok(sun.burn>0);
+  const hp=sun.hp;tap(fire,6);play(.55,fire);
+  assert.equal(sun.hp,hp);assert.equal(sun.armor,35-6);
+});
+test('Q stores one projectile and releases it only with a new basic attack',()=>{
+  const m=duel('Q',400,'R'),a=m.f[0];
+  tap(m,5);tap(m,7,1);play(.9,m);
+  assert.equal(m.stats[1].damage,0);assert.equal(a.captured.dmg,95);
+  assert.equal(m.stats[0].damage,56);tap(m,4);play(1,m);
+  assert.equal(m.stats[0].damage,56+38+95);assert.equal(a.captured,null);
+});
+test('U drains a branded opponent, cannot self-KO and scales with missing health',()=>{
+  const m=duel('U'),[a,b]=m.f;tap(m,5);play(.52,m);
+  assert.ok(b.brand>0);tap(m,6);play(.45,m);assert.equal(a.hp,a.max-36+25);
+  const low=duel('U',550);low.f[0].hp=5;tap(low,6);play(.5,low);assert.equal(low.f[0].hp,1);
+  low.f[1].hp=450;tap(low,7);play(.85,low);assert.equal(low.stats[0].damage,160+8*5);
+});
+test('I stake releases exactly two discharges across a slash, a blink and a storm',()=>{
+  const m=duel('I'),a=m.f[0];tap(m,5);play(.43,m);tap(m,4);play(.53,m);
+  assert.equal(a.stake.charges,1);tap(m,6);play(.29,m);assert.equal(a.stake.charges,0);
+  tap(m,7);play(1.25,m);assert.equal(m.stats[0].damage,61+38+62+24*2+60*3);
 });
