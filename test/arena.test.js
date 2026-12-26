@@ -371,3 +371,70 @@ test('I stake releases exactly two discharges across a slash, a blink and a stor
   assert.equal(a.stake.charges,1);tap(m,6);play(.29,m);assert.equal(a.stake.charges,0);
   tap(m,7);play(1.25,m);assert.equal(m.stats[0].damage,61+38+62+24*2+60*3);
 });
+
+function objective(rule,events=[]){
+  const m=new Match({...XY.defaults(),story:{rule}},event=>events.push(event),rng());
+  m.start();play(2.4,m);if(m.state==='count')m.step();
+  assert.equal(m.state,'fight');m.f[1].brain.wait=100;
+  return m;
+}
+test('hold counts 35 seconds of combat, rewards survival at low life and accepts an early KO',()=>{
+  const events=[],m=objective('hold',events);assert.equal(m.timer,35);
+  m.f[0].hp=1;play(34,m);assert.equal(m.state,'fight');
+  m.pause(true);const before=m.timer;play(2,m);assert.equal(m.timer,before);
+  m.pause(false);play(1,m);
+  assert.equal(m.timer,0);assert.equal(m.state,'break');assert.equal(m.lastWinner,0);
+  play(3,m);assert.equal(m.state,'result');assert.deepEqual(m.wins,[1,0]);
+  assert.equal(events.filter(e=>e==='end').length,1);
+  const fast=objective('hold');fast.f[1].hp=0;fast.step();
+  assert.equal(fast.winner,0);assert.ok(fast.timer>30);
+  const loss=objective('hold');loss.f[0].hp=0;loss.step();assert.equal(loss.winner,1);
+});
+test('duel stops at 40 percent, prevents lethal hits and resolves simultaneous crossings by ratio',()=>{
+  const m=objective('duel'),[a,b]=m.f;
+  b.hp=361;m.step();assert.equal(m.state,'fight');
+  m.hit(a,b,1,0,0);m.step();assert.equal(m.winner,0);assert.equal(b.hp,360);
+  const lethal=objective('duel'),[p,q]=lethal.f;
+  lethal.hit(q,p,2400,0,0);lethal.step();
+  assert.equal(p.hp,1);assert.equal(lethal.winner,1);assert.equal(lethal.stats[1].damage,999);
+  const both=objective('duel');both.f[0].hp=350;both.f[1].hp=324;both.step();
+  assert.equal(both.winner,1); // 35% against 36%, despite higher absolute HP.
+  const tie=objective('duel');tie.f[0].hp=390;tie.f[1].hp=351;tie.step();
+  assert.equal(tie.winner,-1);
+});
+test('duel does not let same-frame healing undo a disarm or burn kill a fighter',()=>{
+  const m=objective('duel'),[a,b]=m.f;
+  a.hp=401;a.burn=1;a.burnNext=0;m.step();assert.equal(a.hp,395);assert.equal(m.winner,1);
+  const trade=objective('duel'),[p,q]=trade.f;
+  trade.hit(p,q,600,0,0);trade.heal(q,160);trade.step();
+  assert.equal(q.hp,300);assert.equal(trade.winner,0);
+  assert.equal(m.hurt(b,9999),b.max-1);assert.equal(b.hp,1);
+});
+test('tide telegraphs before entering, freezes on pause and alternates sides every seven seconds',()=>{
+  const m=objective('tide'),[a,b]=m.f;
+  play(3.5,m);assert.ok(m.tide.wait>0&&m.tide.wait<m.tide.warning);
+  assert.ok(m.tide.x>1280);assert.equal(m.tide.dir,-1);
+  const frozen={...m.tide,hit:[...m.tide.hit]};m.pause(true);play(2,m);
+  assert.deepEqual(m.tide,frozen);m.pause(false);
+  m.setInput(0,3,true);play(3.5,m);
+  assert.equal(m.tide.dir,1);assert.ok(m.tide.x<0);
+  assert.equal(a.hp,a.max-32);assert.equal(b.hp,b.max-32);
+  assert.ok(a.x<340&&b.x<940);assert.deepEqual(m.stats.map(s=>s.damage),[0,0]);
+  const left=a.x;play(7,m);assert.equal(m.tide.dir,-1);
+  assert.ok(a.x>left);assert.equal(a.hp,a.max-64);assert.equal(b.hp,b.max-64);
+});
+test('jumping clears the tide, both sides can evade, and an unavoided wave can finish the fight',()=>{
+  const m=objective('tide'),[a,b]=m.f;
+  play(5.23,m);tap(m,2,1);play(.8,m);tap(m,2);play(1,m);
+  assert.equal(a.hp,a.max);assert.equal(b.hp,b.max);
+  const loss=objective('tide');loss.f[0].hp=20;play(7,loss);
+  assert.equal(loss.winner,1);assert.equal(loss.tide,null);
+});
+test('normal rounds, regular story and practice do not acquire special encounter rules',()=>{
+  for(const mode of [0,1,2,3]){
+    const m=battle('X','Y',mode,[],mode===0?{story:{}}:{});
+    m.f[1].brain.wait=100;m.f[0].hp=200;play(7,m);
+    assert.equal(m.tide,null);assert.equal(m.f[0].hp,200);assert.equal(m.state,'fight');
+    assert.ok(m.timer>82);
+  }
+});

@@ -50,7 +50,17 @@ async function check(engine){
       return files.length;
     });
     assert.ok(count>0);
-    await tap('nav [data-val=story]');await tap('[data-sea=battle]');
+    await tap('nav [data-val=story]');
+    assert.ok(await page.locator('.city-art.folio1').isVisible());
+    const next=async()=>tap('[data-city=next]');
+    for(let j=0;j<12&&await page.locator('.city-comic').count();j++)await next();
+    await page.waitForSelector('.walk-field');
+    await tap('[data-city=approach][data-n="0"]');
+    await page.waitForSelector('.city-journey .city-reader:not([hidden])');
+    assert.match(await page.locator('.city-reader').innerText(),/门框/);
+    await tap('[data-city=return]');
+    await tap('[data-story=switch]');await tap('[data-story=open][data-n="1"]');
+    await tap('[data-sea=battle]');
     await tap('[data-act=pause]');await tap('[data-act=leave]');
     await tap('nav [data-val=arena]');
     await tap('[data-act=film]');

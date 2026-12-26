@@ -166,3 +166,95 @@ Create an entirely new playable stage for this original pixel-art fighting game.
 ### [天灯塔](dist/assets/beacon.webp)
 
 Create a new final level playable stage for the same original pixel-art fighting game. Same extremely wide 2.45:1 aspect ratio and level floor height. No characters, no HUD or text, no letters. Breathtaking exquisite 16bit high resolution pixel art of the pinnacle of a vast lighthouse city high above the clouds and a boiling ocean at sunrise during a SOLAR ECLIPSE. Wide empty platform of large dark amethyst slate tiles with an inlaid gold radiant compass. Perfectly level back edge exactly 78% down the image, covers entire lower 22% of frame, clean flat and completely empty for the fighters. The stage is flanked by two colossal gilded filigree bronze pillars only at the extreme edges with fragments of flying buttresses and enormous hanging chains. Floating broken towers and gothic oriental spires in mid distance to either side. Horizon lost in layers of rolling rose gold clouds and swirling mist like giant waves below. In the UPPER CENTER hangs a large dark round eclipsed sun surrounded by a thin blinding white yellow ring, rays of light and an incredible glowing swirling red orange corona, a few drifting fiery golden sparks, deep purple and crimson sky. Strong moody atmospheric depth and readable values for the fighters. Crisp deliberate chunky hand-pixelled clusters, vivid high contrast sunset oranges, gold, lilac, dark navy in the shadows. No planets or galaxies from reference.
+
+## 第十三座城
+
+14 页漫画按章节和结局顺序排列。角色造型沿用灯使、夜渡和日冕的立绘，首章的雨巷画面也用作后续画风参考。用 WebP 压缩后随游戏一起缓存。
+
+### 漫画的共同说明
+
+An original fully inked premium graphic novel page, LANDSCAPE 16:9. THREE or FOUR actual narrative PANELS in a dramatic asymmetric layout separated by crisp narrow ivory gutters. One big establishing panel and 2 or 3 smaller intimate contrasting inserts with distinct camera angles that tell this particular scene in sequence. NO letters, NO WORDS anywhere, NO writing, speech balloons or captions, NO HUD, NO panel numbers. High detail hand-drawn luminous historical maritime fantasy, late imperial Chinese architecture, clothes and wooden junks. Elegant sophisticated adult faces. Mature dramatic Japanese watercolor manga and French adventure album sensibility, confident black nib hatching, expressive brushwork and rich gouache color, atmosphere, strong chiaroscuro. Avoid modern items and caricature. The reference images are GAME CONCEPTS, use only their costume and face colors to keep characters consistent. NOT pixel art, not a 2x2 character sheet, no echoes of the reference's unrelated warriors. Recurring characters if mentioned: AZHAO is a 24-year-old Chinese woman surveyor, long dark chestnut hair high ponytail with a small four-point brass star hairclip, short ivory hooded cape (hood down) over dark tunic and burnt orange scarf (top left in first reference). AHUI her older brother is a weathered 31 year old east Asian boat captain with messy dark hair, shadowed eyes, indigo hooded coat with gold wave trim, navy scarf loose under his chin (top right first reference). The Empress, if present, is a middle aged brown-skinned woman with thick wavy silver-white hair, gold solar diadem and ivory gold robes. Only include people requested below.
+
+#### [第 1 页](dist/assets/folio1.webp)
+
+Night in the rain. Massive upper panel: countless amber windows of a canal metropolis reflected in rain with a tiny ancient courier boat drawing up beside a timber survey office. Insert of two wet hands unwrapping an old storm worn dark wooden door jamb with a column of small horizontal height notches cut into the wood. Intimate insert of Azhao lit by amber lantern glow, struggling to believe her eyes as her fingertips touch the tallest notch. The post is taller than her. Wet ink blues and amber lights.
+
+#### [第 2 页](dist/assets/folio2.webp)
+
+The floating nation. Morning mist tears apart. Breathtaking centrepiece panel: an impossibly immense bustling Chinese city built entirely aboard wooden junks, fishing sloops and barges lashed together offshore like islands, markets, gardens, drying laundry and a child's kite on masts all the way to the horizon. Inset: Azhao at the rail shading her eyes in wonder. Inset: weathered Ahui, grown man in dark blue, a small old scar on his right brow, looking up at her from his skiff with unsmiling recognition. Gulls, marine teal, ochre lateen sails and soft daylight.
+
+#### [第 3 页](dist/assets/folio3.webp)
+
+White salt flats and famine. Sweeping panorama of families with ox carts stretching for miles across blinding white salt past the colossal ochre imperial grain silos and a red banner. Closeup of a small wooden scale pan with a pathetic handful of millet rolling around. Closeup of a tired elderly woman balancing that handful on her palm as AHUI crouches listening at her level in a crowd. Cold sunlight, dust, human dignity.
+
+#### [第 4 页](dist/assets/folio4.webp)
+
+The frozen spillway. In the wide shot two small explorers AZHAO and an adult Chinese man with long black hair in a high knot, white robe and teal ribbon cross the foot of a fantastically enormous abandoned ancient stone floodgate set into snowy cliffs: horizontal ridges of ice, frozen waterfall and corroded giant cogwheels. Inset closeup of her brass plumb line swung against an upright water level gauge with regular small NOTCHES only, no numerals. Another closeup of her friend's windburned face and lantern as he clears snow off a buried brass lever. Steel grey, jade, white, warm amber.
+
+#### [第 5 页](dist/assets/folio5.webp)
+
+The court of twelve rivers. Monumental imperial palace with giant vermilion lacquer columns, twelve council lords facing a giant round relief map of coastal estuaries, sunlight in dust, the ocean visible beyond. Inset: exhausted EMpress in a spiked delicate gold sun diadem and ivory brocade looking down at the assembly. Close-up insert: AZHAO in her orange scarf pouring a ladleful of clear water over the miniature carved wooden map of the city with trembling hands as officials recoil. Dignified political tension.
+
+#### [第 6 页](dist/assets/folio6.webp)
+
+Naval uprising, during a violent typhoon at midnight. Vast center panel, Chinese wooden trading junks collide sideways in a wild sea under forked lightning, one mast aflame, people desperately pulling on hawsers. Insert a close-up showing AHUI the indigo captain throwing his weight against a taut thick rope, rain streaming from his face. Final panel the extreme close-up of a wet sailor axe cutting the rope in two, fibers flying into the storm. Amber fire versus cold teal lightning.
+
+#### [第 7 页](dist/assets/folio7.webp)
+
+The summer before the flood. An endless golden plain of wheat at sunset, a low walled Chinese village, distant blue mountains and a long column of people carrying household possessions toward the mountain. Closeup an old weathered farmer cutting a sheaf by hand with his small curved harvest sickle. Another quiet panel: kneeling in the crop, AZHAO holds a single grain in her palm, orange scarf waving, sorrow in her eyes. Light like a last beautiful evening, ochre and smoky blue.
+
+#### [第 8 页](dist/assets/folio8.webp)
+
+A capital in revolt at dawn. Huge centrepiece panel, high view from battlements as a sea of citizens moves through the imperial city's enormous bronze doors past soldiers with pikes and scarlet pennants. Close-up: the weary white-haired, brown skinned EMPRESS, ivory and gold ceremonial robes, takes off her gold sun diadem. Inset the sun crown lying on the steps and a soldier's spear pointed down at it. Last panel: a female guard with silver ponytail red headband in blue armor lowers her sword to let commoners enter. Gold light, vermilion flags, solemn faces.
+
+#### [第 9 页](dist/assets/folio9.webp)
+
+The last bridge. Titanic ancient stone arches spanning a flooded fjord under a stormy moon, a caravan of refugees crossing with lamps like a necklace of stars; one bridge pier begins to collapse under an immense wall of water. Inset close-up a windblown mint-haired female courier with white feather decorations and a leather harness draws a bow with a rescue line attached to the arrow. Another insert: a terrified father shielding a sleeping child under his cape from the salt spray. Dark indigo, silver moonlight and golden fire.
+
+#### [第 10 页](dist/assets/folio10.webp)
+
+Heart of the floodgate, impossibly huge subterranean bronze waterworks in a cavern. Dramatic wide panel: towering toothed wheels, water gushing through channels, narrow rusted catwalks, a tiny pair of siblings AZHAO and AHUI descending with a golden lantern. Inset closeup of a woman's old brass star hair pin caught in a corroded iron ratchet. Inset of AZHAO with tears on her cheeks in warm lantern light, AHUI beside her in the deep shadow offering his shoulder. Blue green and deep amber. Very human, exhausted emotion.
+
+#### [第 11 页](dist/assets/folio11.webp)
+
+The opening of the gates. Brilliant sunrise through a thousand foot high wall of ocean beyond a colossal lifting bronze sea gate, vast hanging chains pulled tight and exploding spray. Wide epic panorama of a long chain of other gates opening far away in the dramatic cliffs, signals lit one after the other into the distance. Another panel AZHAO in orange scarf and AHUI in indigo, pushing on one great bronze capstan together with grim determination surrounded by other workers. Inset of two pairs of blistered hands braced against the same rough wooden beam. Gold, blue, white.
+
+#### [第 12 页](dist/assets/folio12.webp)
+
+After the water. Long morning light over a devastated but peaceful half flooded Chinese town, skiffs passing tiled roofs at water level, soaked townsfolk helping one another ashore. A close up of AZHAO pulling a young boy and his school slate onto dry stairs, relieved and exhausted. Another close-up of an old carpenter holding the narrow dark doorjamb with horizontal height notches, now drenched, on a wooden quay. No visible writing. Fresh light after the storm, peach sky, silver blue.
+
+#### [第 13 页](dist/assets/folio13.webp)
+
+A bittersweet ending. Wide scene: winter snow on the vast sea, a long line of dark Chinese emigrant junks under sail crossing toward the horizon, many tiny golden running lanterns under the last red sunset, blue snowy mountains behind. Close-up: AZHAO on the snowy wharf holding her burnt orange scarf up against the wind, tears in her eyes. Reverse close-up of her brother AHUI at the stern of the departing ship quietly raising one hand in farewell, no smile. Moving, melancholic, intimate faces.
+
+#### [第 14 页](dist/assets/folio14.webp)
+
+A hopeful ending, years later. Lovely wide panel showing a whole new Chinese seaside port in early spring: a town of wooden houses on stone stilts, pale plum blossoms, children walking to a newly built timber school on a high bridge, young wheat sprouts in terraces. A small panel: a happy girl stands up very straight with her back against a doorpost while AZHAO in ivory cape and orange scarf marks the girl's height with a little carpenter pencil above her head. Another panel: AHUI with loose dark hair now a little grey at the temples, laughing softly on the steps with his sister as families stream past. Heartfelt, warm honeyed afternoon light.
+
+### 新增场景
+
+Generate ONE new background level for a side-scrolling 16-bit pixel art adventure set in an original imperial Chinese ocean fantasy. Extrawide 2.45:1 landscape ratio, match the provided pixel art game reference for vibrant gorgeous crisp color clusters, detailed ambience and floor placement. NO characters, figures or text, NO GUI, no logos, NO panels. The lowest 22 percent of the image MUST be a completely flat, unobstructed continuous horizontal walkable floor, no railings across it, stretching seamlessly from the far left edge to far right, ground horizon exactly 78% down like the reference. Side view, no roads leading into the distance on the ground plane. Midground is beautiful but dark enough that animated characters will be legible.
+
+#### [雨巷](dist/assets/road7.webp)
+
+Rain-soaked lantern street in an ancient timber canal district at night. Wide flat wet blue cobblestone quay, low canal with shimmering red and amber reflections behind it, aged Chinese timber shops, ornate wooden balconies and sloping blue tile roofs stacked up above canal. Warm amber light from a few paper lanterns. Teal drizzle and tiled roofs in the distance. Quiet, intimate, no text anywhere.
+
+#### [白盐原](dist/assets/road8.webp)
+
+Salt flats and refugee encampment in a dusty coastal empire, endless white salt crust, distant mountains in blue haze, endless little cream and rust tents, laden ox carts without people, gigantic ancient round sandstone grain silos under sweeping late afternoon clouds. Tattered crimson pennants. Empty continuous flat rough beige sandstone causeway in the foreground.
+
+#### [万川门](dist/assets/road9.webp)
+
+Outside the massive fortified imperial sea gate, morning rebellion in a historical Asian ocean fantasy. Symmetrical twin vermilion battlements and large arched double gate with enormous bronze doors embossed with gold and teal wave spirals seen straight on, long elegant red banners on the sides, clouds of golden dust in the distance, gilded pagoda roofs, morning light. Background is dark crimson. Empty grey stone horizontal platform extends whole width.
+
+#### [船队](dist/assets/road10.webp)
+
+On the deck of a great ancient Chinese ocean-going junk during a storm. Slick horizontal wooden floor. Behind it low bulwark and ocean with many sailing junks and orange flames on the horizon, dark rain swept sky with forks of lightning. Tall dark masts with ropes only near the far outer edges. Absolutely clear space between them. Dangerous maritime atmosphere. Deep indigo and fiery orange.
+
+#### [水闸机房](dist/assets/road11.webp)
+
+The machinery INSIDE an ancient imperial floodgate in an impossibly vast underground chamber, HUGE corroded bronze cogwheels locked together, tumbling teal waterfalls, chains disappearing into the darkness above, glowing amber lamps lighting arched stone walls. In foreground flat wet bronze and stone maintenance catwalk extends unbroken across the entire frame. Gilded Chinese mechanical fantasy.
+
+#### [麦田](dist/assets/road12.webp)
+
+Peaceful late summer golden wheatfields, an endless expanse of wheat growing around ruins of low stone walls, some bundles of grain and distant traditional Chinese farmhouses with tiled roofs in front of layered misty blue mountains. Orange and rose sunset, birds. In foreground a flat darker earthy horizontal farm track, unobstructed and even across the full width.

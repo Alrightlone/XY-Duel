@@ -1,0 +1,36 @@
+/* Adventure locations and plates. These URLs also drive the offline package. */
+:root{--road7:url("assets/road7.webp")}
+.map7{background-image:var(--road7)}
+.stage[data-map="7"]{--land:var(--road7)}
+:root{--road8:url("assets/road8.webp")}
+.map8{background-image:var(--road8)}
+.stage[data-map="8"]{--land:var(--road8)}
+:root{--road9:url("assets/road9.webp")}
+.map9{background-image:var(--road9)}
+.stage[data-map="9"]{--land:var(--road9)}
+:root{--road10:url("assets/road10.webp")}
+.map10{background-image:var(--road10)}
+.stage[data-map="10"]{--land:var(--road10)}
+:root{--road11:url("assets/road11.webp")}
+.map11{background-image:var(--road11)}
+.stage[data-map="11"]{--land:var(--road11)}
+:root{--road12:url("assets/road12.webp")}
+.map12{background-image:var(--road12)}
+.stage[data-map="12"]{--land:var(--road12)}
+.folio1{background-image:url("assets/folio1.webp")}
+.folio2{background-image:url("assets/folio2.webp")}
+.folio3{background-image:url("assets/folio3.webp")}
+.folio4{background-image:url("assets/folio4.webp")}
+.folio5{background-image:url("assets/folio5.webp")}
+.folio6{background-image:url("assets/folio6.webp")}
+.folio7{background-image:url("assets/folio7.webp")}
+.folio8{background-image:url("assets/folio8.webp")}
+.folio9{background-image:url("assets/folio9.webp")}
+.folio10{background-image:url("assets/folio10.webp")}
+.folio11{background-image:url("assets/folio11.webp")}
+.folio12{background-image:url("assets/folio12.webp")}
+.folio13{background-image:url("assets/folio13.webp")}
+.folio14{background-image:url("assets/folio14.webp")}
+.stage[data-rule="duel"] .hp:before{content:'';position:absolute;z-index:4;left:40%;top:0;bottom:0;width:2px;background:white;box-shadow:0 0 3px #000}
+.stage[data-rule="duel"] .side1 .hp:before{left:60%}
+.stage[data-rule]:not([data-rule=""]) #round{font:clamp(11px,1.4cqw,19px)/1.1 var(--pixel);white-space:nowrap;margin-top:.55cqw;color:#ffeebb}

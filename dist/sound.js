@@ -56,7 +56,66 @@ const Sound=(()=>{
       scale.forEach((f,i)=>note(f,f,.24,.27,'square',i*.095));
     }
   }
-  function stop(){clearInterval(theme);theme=null;}
+  // The same four-note figure is played on a plucked string at home, in
+  // the bass on deck, and above the final sustained chord on the quay.
+  let scoreBus=null, movement=-1;
+  function stop(){
+    clearInterval(theme);theme=null;movement=-1;
+    if(scoreBus){
+      const bus=scoreBus;scoreBus=null;
+      bus.gain.setTargetAtTime(0,ctx.currentTime,.08);
+      setTimeout(()=>bus.disconnect(),600);
+    }
+  }
+  function score(chapter){
+    if(!enabled||!music||!ctx||movement===chapter)return;
+    stop();movement=chapter;
+    // Home, salt road, court, storm, harvest, night vigil, gates, two codas.
+    const mode=[0,4,1,5,2,3,4,2,3,5,6,0,7,8][chapter]??0;
+    const period=[390,331,374,232,415,461,266,465,402][mode];
+    const progressions=[
+      [2,10,5,0,2,7,10,9],[7,2,10,5,0,7,9,9],[10,0,2,2,7,5,9,9],
+      [2,2,10,0,7,7,9,9],[5,0,2,10,5,0,10,0],[2,2,7,7,10,0,9,9],
+      [2,10,0,5,7,10,9,2],[10,0,2,2,10,5,7,9],[5,0,2,10,5,7,0,5]
+    ];
+    const tune=[[69,65,62,64],[65,62,60,57],[60,65,69,72],[67,64,62,60],
+      [57,60,62,69],[70,69,65,62],[65,69,72,74],[76,72,69,64]];
+    const hz=key=>440*2**((key-69)/12);
+    const bus=scoreBus=ctx.createGain();bus.gain.value=.8;bus.connect(gain);
+    function voice(key,attack,length,volume,timbre='sine',delay=0,detune=0){
+      const t=ctx.currentTime+delay,osc=ctx.createOscillator(),env=ctx.createGain();
+      osc.type=timbre;osc.frequency.value=hz(key);osc.detune.value=detune;
+      env.gain.setValueAtTime(.0001,t);env.gain.linearRampToValueAtTime(volume,t+attack);
+      env.gain.exponentialRampToValueAtTime(.0001,t+length);
+      osc.connect(env);env.connect(bus);osc.start(t);osc.stop(t+length+.04);
+    }
+    let pulse=0;
+    function strike(){
+      if(ctx.state!=='running')return;
+      const bar=Math.floor(pulse/8),beat=pulse%8,root=36+progressions[mode][bar%8];
+      const force=mode===3||mode===6,slow=mode===5||mode===7;
+      if(beat===0){
+        const len=period*.011,third=[2,7,9].includes(root%12)?3:4;
+        voice(root,.29,len,.29,'triangle');
+        for(const n of [root+7,root+12,root+third+12]){
+          voice(n,.75,len,.11);voice(n,.83,len+.12,.049,'triangle',.02,-6);
+        }
+      }
+      if(force&&[0,3,4,6].includes(beat)){
+        voice(root,.006,.57,beat===0?.41:.21,'triangle');
+        voice(root+12,.018,.19,.135,'sine',.021);
+      }
+      const k=[0,2,3,6].indexOf(beat);
+      if(k>=0&&bar%8!==7&&(!slow||k!==1)){
+        const note=tune[(bar+(mode===0?0:mode*2))%8][k]+(mode===3?-12:0);
+        voice(note,.013,1.72,.16,'triangle');
+        voice(note+12,.009,.95,.055,'sine',0,4);
+        voice(note,.03,1.43,.06,'sine',.29);
+      }else if(beat===5&&bar%2===0)voice(root+31,.02,2,.085);
+      pulse++;
+    }
+    strike();theme=setInterval(strike,period);
+  }
   // Two short notes and a long reply, like the knocks at the harbor window.
   function tide(){
     if(theme||!enabled||!music||!ctx)return;
@@ -92,5 +151,5 @@ const Sound=(()=>{
       note(n,n,.24,.17,'triangle');if(i%4===2)note(n*2,n*2,.21,.04,'square');
     },152);
   }
-  return {unlock,play,start,stop,tide,configure(p){enabled=p.audio;music=p.music;if(!enabled||!music)stop();if(gain)gain.gain.value=enabled?.22:0;}};
+  return {unlock,play,start,stop,tide,score,configure(p){enabled=p.audio;music=p.music;if(!enabled||!music)stop();if(gain)gain.gain.value=enabled?.22:0;}};
 })();
