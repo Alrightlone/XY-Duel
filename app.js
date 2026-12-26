@@ -238,15 +238,33 @@
     if(resume&&playing()&&pausedByModal){match.pause(false);Sound.start();last=0;}
     pausedByModal=false;
   }
-  function watch(){
+  async function watch(){
     open('film','那一剑', '<div id="projector"></div>');
+    const projector=$('projector');
     const video=$('cinema').content.firstElementChild.cloneNode(true);
-    $('projector').appendChild(video);
+    if(Offline.hasFilm()){
+      const url=await Offline.filmSource();
+      if(!projector.isConnected){if(url)URL.revokeObjectURL(url);return;}
+      if(url)video.src=url;
+    }
+    video.addEventListener('error',()=>{
+      if(!projector.isConnected)return;
+      projector.textContent='暂时无法播放宣传片。可以联网后重试，或从主屏幕打开游戏，在设置里保存宣传片。';
+    },{once:true});
+    projector.appendChild(video);
     video.muted=!p.audio;
     video.play().catch(()=>{ /* native controls allow a second gesture */ });
   }
   function dismiss(){
-    if(modal==='film')$('projector')?.querySelector('video')?.pause();
+    if(modal==='film'){
+      const video=$('projector')?.querySelector('video');
+      video?.pause();
+      if(video?.src.startsWith('blob:')){
+        const url=video.src;
+        video.removeAttribute('src');video.load();
+        URL.revokeObjectURL(url);
+      }
+    }
     $('overlay').hidden=true;modal='';$('dialog').innerHTML='';
     if(prevFocus?.isConnected)prevFocus.focus({preventScroll:true});prevFocus=null;
   }
@@ -319,7 +337,8 @@
     open('settings','游戏设置',`<label class="name-row">玩家昵称 <input id="name" autocomplete="off" maxlength="14" aria-label="玩家昵称"></label>
       <div class="career">人机战绩　${p.wins} 胜　${p.losses} 负　${p.draws} 平<br>最高连击　${p.best}　 ·　十五连擂台　${p.record}/${roster.length-1}</div>
       ${toggle('audio','游戏声音')}${toggle('music','战斗音乐')}${toggle('shake','命中震动')}${toggle('classic','经典字符模式')}
-      <p class="savehint">${stored?'进度自动保存在当前浏览器':'当前浏览器无法保存进度'}</p>
+      ${Offline.setting()}
+      <p class="savehint">${stored?'进度自动保存在当前设备':'当前浏览器无法保存进度'}</p>
       <button data-act="close" class="pixel-btn primary wide">完成</button>`);
     $('name').value=p.name;
   }
@@ -431,6 +450,9 @@
       case 'restart':close(false);init(true);break;
       case 'leave':{const story=!!storyBattle;close(false);init();if(story)go('story');break;}
       case 'settings':settings();break;
+      case 'offline':Offline.panel();break;
+      case 'offlineRetry':Offline.prepare();break;
+      case 'filmSave':Offline.saveFilm();break;
       case 'film':watch();break;
       case 'help':showHelp();break;
       case 'form':switchForm();break;
@@ -581,5 +603,6 @@
   for(const el of $$('[data-ico]'))el.innerHTML=icon(el.dataset.ico);
   Story.init({root:$('story'),portrait,icon,play:launchStory,exit:()=>go('arena'),notify:notice,hero:()=>byId[p.picks[0]]});
   wallet();init();requestAnimationFrame(frame);
+  Offline.init(open);
   if(!stored)notice('无法读取本地存档，已使用初始设置');
 })();

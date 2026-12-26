@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "字符对决 · XY Duel",
+  "short_name": "字符对决",
+  "lang": "zh-CN",
+  "description": "十六位英雄，五座擂台。支持离线剧情、练习、人机对战和本地双人。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080d1a",
+  "theme_color": "#080d1a",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
