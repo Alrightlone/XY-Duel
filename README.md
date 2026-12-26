@@ -6,6 +6,16 @@
 
 [![字符对决的选人界面，蓝方剑士对红方弓手](preview.webp)](https://alrightlone.github.io/XY-Duel/)
 
+## 在 iPhone 上离线玩
+
+1. 用 Safari 打开[主屏幕安装页](https://alrightlone.github.io/XY-Duel/?install=ios)，点「共享」，再选「添加到主屏幕」。
+2. 如果有「作为网页 App 打开」选项，请保持开启，点「添加」。找不到入口可以查看 [Apple 的操作说明](https://support.apple.com/zh-cn/guide/iphone/iphea86e5236/ios)。
+3. **保持联网，从主屏幕点开「字符对决」**。等游戏显示绿色的「可离线玩」，就能在飞行模式下从图标启动。首次需要保存约 9 MB 的游戏资源。
+
+对战、剧情、训练和音乐音效都能离线使用。宣传片可在「设置 → 离线游戏」中另存，约 18 MB。下载中断后可以点「重试下载游戏」。
+
+主屏幕 App 和 Safari 使用各自的存档。建议一直从主屏幕进入。清除网站数据、删除 App 或系统回收存储空间都可能影响离线文件与进度。详见 [Apple 的网页 App 说明](https://developer.apple.com/videos/play/wwdc2023/10120/) 和 [WebKit 存储说明](https://webkit.org/blog/14403/updates-to-storage-policy/)。
+
 ## 开玩
 
 十六位英雄全部免费，无需注册。默认是 X 剑士对战电脑操控的 Y 弓手，按 **Enter** 或点击 **开始对决** 即可开战。
@@ -77,7 +87,9 @@ node --test test/arena.test.js
 node pack.mjs
 ```
 
-打包脚本会在项目上一级目录生成 `字符对决.html`，里面包含游戏、字体、插画和可离线播放的宣传片。浏览器打开在线版时，只有点击「宣传片」才会加载视频。
+打包脚本会在项目上一级目录生成 `字符对决.html`，里面包含游戏、字体、插画和可离线播放的宣传片。网页只在点击播放或保存宣传片时加载视频。
+
+`node pack.mjs` 也会从页面、样式表和应用清单生成 `dist/offline-files.js`。发布前请重新运行并一并提交。`dist/sw.js` 只处理游戏目录内的已知资源，完整下载后才启用新版本，清理旧缓存时保留存档和独立下载的宣传片。
 
 ## 手机操作回归测试
 
@@ -87,7 +99,10 @@ node pack.mjs
 npm install --no-save --package-lock=false playwright-core
 npx playwright-core install webkit chromium
 node checks/controls.cjs
+node checks/offline.cjs https://alrightlone.github.io/XY-Duel/
 ```
+
+离线测试也可以对本地 HTTP 服务运行。将 `dist` 作为站点根目录，在 `http://127.0.0.1:8080/` 提供服务后运行 `node checks/offline.cjs`。测试会在临时用户目录中联网安装、关闭浏览器，然后以离线模式重新启动，检查存档、剧情、战斗和视频跳转。
 
 ## 源码
 

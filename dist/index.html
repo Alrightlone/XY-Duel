@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080d1a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="字符对决">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
   <title>字符对决 · XY DUEL</title>
   <meta name="description" content="十六位免费英雄，五座擂台。人形和字母随时切换，支持剧情、人机、本地双人、自由练习和十五连擂台。">
   <link rel="icon" href="assets/xy.svg">
@@ -11,6 +17,7 @@
   <link rel="stylesheet" href="select.css?v=16.1">
   <link rel="stylesheet" href="story.css?v=16.1">
   <link rel="stylesheet" href="upgrade.css?v=16.1">
+  <link rel="stylesheet" href="offline.css?v=16.2">
 </head>
 <body>
 <header class="topbar">
@@ -61,6 +68,7 @@
         <button data-act="film" class="film-link"><i data-ico="film"></i>宣传片</button>
         <button data-act="help"><i data-ico="keyboard"></i>操作说明</button>
         <button data-act="classic" id="classic"><i data-ico="terminal"></i><span>经典模式</span></button>
+        <button data-act="offline" id="offlineBtn" hidden></button>
         <button data-act="fullscreen" id="full" title="全屏" aria-label="全屏"><i data-ico="full"></i></button>
       </div>
     </div>
@@ -81,6 +89,7 @@
 <script src="sound.js?v=16.1"></script>
 <script src="select.js?v=16.1"></script>
 <script src="story.js?v=16.1"></script>
-<script src="app.js?v=16.1"></script>
+<script src="offline.js?v=16.2"></script>
+<script src="app.js?v=16.2"></script>
 </body>
 </html>

@@ -1,0 +1,59 @@
+/* Installation and storage status share the arena's existing dialog. */
+#offlineBtn{color:var(--gold);gap:.35em}
+#offlineBtn[data-state=ready],.install-steps em,#cacheInfo[data-state=ready] .install-meter b{color:#80f2b1;font-style:normal}
+#offlineBtn[data-state=failed],#cacheInfo[data-state=failed] .install-meter b{color:#ff927b}
+.playing #offlineBtn{display:none}
+#dialog.offline{width:min(100%,445px);padding:22px}
+.offline .dialog-title{margin-bottom:16px;padding-bottom:14px}
+.install-title{display:flex;align-items:center;gap:15px}
+.install-title i{
+  flex:none;width:68px;aspect-ratio:1;border-radius:22%;
+  background:#101727 url("assets/icon-180.png") center/cover;
+  box-shadow:0 0 0 2px #020715,0 5px 14px #03091970
+}
+.install-title b{display:block;font:26px var(--pixel);color:#fff;letter-spacing:.06em;text-shadow:1px 2px #3a5077}
+.install-title small{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.install-steps{padding:0;margin:20px 0 0;list-style:none;counter-reset:step}
+.install-steps li{counter-increment:step;position:relative;padding:0 0 13px 38px;line-height:1.65;color:#cbd8f2;font-size:15px}
+.install-steps li:before{
+  content:counter(step);position:absolute;left:0;top:1px;display:grid;place-items:center;
+  height:25px;width:25px;border:1px solid #3a7fa9;background:#153556;color:#91f2ff;
+  font:12px/1 var(--arcade);box-shadow:0 3px 0 #050e1c
+}
+.install-steps strong{color:white}
+.share{width:19px;height:19px;vertical-align:-3px;color:#73e3ff}
+.offline-note{font-size:14px;line-height:1.65;color:#b9ccec;margin:0 0 18px}
+.install-steps+.offline-note{padding:11px 14px;background:#09162a;border-left:3px solid var(--cyan)}
+.install-meter{display:flex;align-items:center;justify-content:space-between;margin:24px 0 12px}
+.install-meter b{font:21px var(--pixel);color:var(--gold)}
+.install-meter span{font:15px var(--pixel);color:#a7bdd9}
+.install-track{height:18px;padding:2px;border:1px solid #506785;background:#030c20;margin-bottom:14px}
+.install-track i{display:block;width:0;height:100%;transition:width .18s;background:repeating-linear-gradient(115deg,#69efff 0 5px,#3db5fb 5px 9px)}
+#cacheInfo[data-state=ready] .install-track i{transition:none;background:repeating-linear-gradient(115deg,#80f2b1 0 5px,#3bbf8e 5px 9px)}
+#cacheInfo .button{margin-bottom:18px;font-size:16px;min-height:42px}
+#cacheInfo .button:disabled{color:#9dc4cf}
+.offline .pixel-btn{min-height:44px;font-size:20px}
+#projector{color:#d2dff3;line-height:1.7}
+@media(max-width:420px){
+  .utilities:has(#offlineBtn:not([hidden])){gap:clamp(7px,2.6cqw,12px)}
+  .utilities:has(#offlineBtn:not([hidden])) button{font-size:13px;gap:3px}
+  #dialog.offline{padding:18px}
+  .install-title small{font-size:12px}
+}
+@media(max-width:370px){
+  .utilities:has(#offlineBtn:not([hidden])) button:not(#full) .ico{display:none}
+  .install-title i{width:54px}
+  .install-title small{font-size:11px}
+  .install-steps li{font-size:14px;padding-left:33px}
+}
+@media(display-mode:standalone){
+  body{padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)}
+  .wrap{max-width:calc(100% - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+  #dialog{max-height:calc(100svh - 38px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  #overlay{padding-block:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-bottom))}
+  @media(orientation:landscape){
+    .playing main.wrap{min-height:calc(100svh - env(safe-area-inset-bottom) - env(safe-area-inset-top))}
+    .playing{overscroll-behavior:none}
+    @media(max-height:520px){.topinner .brand{font-size:0;gap:0}}
+  }
+}
