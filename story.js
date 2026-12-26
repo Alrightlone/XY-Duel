@@ -119,14 +119,15 @@ const Story = (() => {
   const key = 'xy-duel/story/v1';
   const missions = chapters.flatMap((chapter, ch) => chapter.fights.map(fight => ({...fight,ch})));
   const finalIndex = missions.length - 1;
-  const numerals = ['一','二','三','四','五'];
+  const numerals = ['一','二','三','四','五','六'];
   const pad = n => String(n).padStart(2,'0');
-  const atlas = ['', 'second-page', 'third-page', 'fourth-page'];
+  const painting = h => `<div class="painting ${SelectScreen.paintingClass(h)}" style="--hx:${h.index%2*100}%;--hy:${Math.floor(h.index%4/2)*100}%"></div>`;
   const book = '<svg class="ico" viewBox="0 0 24 22" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M0 2h3V0h6v2h2v2h2V2h2V0h6v2h3v16h-8v2h-2v2h-4v-2H8v-2H0zM2 4v11h6v2h2V6H8V4zm20 0h-6v2h-2v11h2v-2h6z"/></svg>';
   const lock = '<svg class="ico" viewBox="0 0 16 18" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5 0h6v2h2v5h2v11H1V7h2V2h2zm0 7h6V3H5zm2 3v5h2v-5z"/></svg>';
 
   let api, root, icon, index, level, best, seen;
   let inFight = false, result = null, ending = null;
+  let sea, legacy = false;
 
   // best is a contiguous list of cleared missions. Difficulty can change between rounds.
   function restore(){
@@ -152,11 +153,18 @@ const Story = (() => {
     api = options;
     ({root,icon} = options);
     restore();
-    root.setAttribute('aria-label','剧情模式 · 暑假的最后一局');
+    legacy = typeof Epic==='undefined';
+    if(!legacy)sea = voyage();
     root.addEventListener('click', onClick);
+    document.addEventListener('keydown', e=>{
+      if(!legacy && !root.hidden && document.getElementById('overlay')?.hidden !== false) sea.keydown(e);
+    });
   }
 
   function show(){
+    root.setAttribute('aria-label','剧情模式 · '+(legacy?'暑假的最后一局':Epic.title));
+    if(!legacy){Sound.tide();return sea.show();}
+    Sound.stop();
     // Also called when a paused duel is abandoned. Keep the chosen page for a retry.
     if(!inFight && result?.won && index < finalIndex) index++;
     inFight = false;
@@ -195,6 +203,7 @@ const Story = (() => {
   }
 
   function finish(m){
+    if(!legacy){Sound.tide();return sea.finish(m);}
     if(!inFight) return {gold:0,gem:0};
     inFight = false;
     const won = m.winner === 0;
@@ -209,17 +218,20 @@ const Story = (() => {
   }
 
   function escape(){
+    if(!legacy) return sea.escape();
     if(ending !== null){ ending = null; render(); }
     else if(result) openPage(index);
     else api.exit();
   }
 
   function onClick(e){
-    const button = e.target.closest('button[data-story]');
+    const button = e.target.closest('button[data-story],button[data-sea]');
     if(!button || button.disabled || inFight || root.hidden) return;
     Sound.unlock();
-    Sound.play('click');
+    Sound.play(button.dataset.sea==='next'||button.dataset.sea==='tap'?'page':'click');
     const {story, n} = button.dataset;
+    if(story === 'switch'){ legacy = !legacy; show(); return; }
+    if(!legacy) return sea.click(button.dataset,e.detail===0);
     const i = Number(n);
     switch(story){
       case 'exit': api.exit(); return;
@@ -257,8 +269,9 @@ const Story = (() => {
   }
 
   function header(){
-    return `<div class="tale-header">
+    return `<div class="tale-header tale-legacy">
       <h1>${book}暑假的最后一局</h1>
+      ${sea?`<button class="sea-switch" data-story="switch">${icon('swap')}沉星海</button>`:''}
       <div class="tale-progress" aria-label="已通过 ${best.length} 关，共 ${missions.length} 关">
         <span aria-hidden="true">${missions.map((_,i)=>`<i class="${i<best.length?'done':''}"></i>`).join('')}</span>
         <b>${pad(best.length)}<small>/${missions.length}</small></b>
@@ -308,10 +321,9 @@ const Story = (() => {
       result?.won ? (last?'全篇通关':index%3===2?'章节完成':'挑战成功') :
       result?.draw ? '平局' : result ? '挑战失败' : '';
     const title = ending !== null ? endings[ending].title : f.title;
-    const slot = h.index%4;
     const layer = first || last
       ? `<div class="tale-crt">${last?'X　 VS　 Y':'WELCOME!<br>Coke!'}<i>_</i></div>`
-      : `<div class="painting ${atlas[Math.floor(h.index/4)]}" style="--hx:${slot%2*100}%;--hy:${Math.floor(slot/2)*100}%"></div>`;
+      : painting(h);
     return `<div class="tale-art ${scene}">
       <div class="tale-layer">${layer}</div>
       <div class="tale-dust" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -384,5 +396,252 @@ const Story = (() => {
         <i class="stud tl"></i><i class="stud tr"></i><i class="stud bl"></i><i class="stud br"></i>
       </div>`;
   }
+
+  // 沉星海 has its own bookmark, medals, choices and ending gallery.
+  function voyage(){
+    const {chapters, choices, endings} = Epic;
+    const names = {L:'阿照',N:'阿洄'};
+    const fights = chapters.flatMap((ch,c)=>ch.fights.map(f=>({...f,c,stage:ch.stage})));
+    const last = fights.length-1, key = 'xy-duel/epic/v1';
+    const medal = n => Number.isInteger(n) && !!XY.levels[n];
+    const star = '<svg class="ico" viewBox="0 0 28 28" aria-hidden="true" fill="currentColor"><path d="M13 0h2v5h2v4h2v2h4v2h5v2h-5v2h-4v2h-2v4h-2v5h-2v-5h-2v-4H9v-2H5v-2H0v-2h5v-2h4V9h2V5h2zM3 3h3v3H3zm19 19h3v3h-3zM4 22h2v2H4zM22 4h2v2h-2z"/><path fill="#204267" d="M13 10h2v2h2v4h-2v2h-2v-2h-2v-4h2z"/></svg>';
+    let saved;
+    try{saved = JSON.parse(localStorage.getItem(key));}catch{}
+    let level = medal(saved?.level) ? saved.level : 1;
+    const best = [];
+    for(const n of Array.isArray(saved?.best) ? saved.best : []){
+      if(!medal(n) || best.length===fights.length)break;
+      best.push(n);
+    }
+    const picks = choices.map(({at},i)=>at<best.length && [0,1].includes(saved?.picks?.[i]) ? saved.picks[i] : null);
+    const seen = endings.map((_,i)=>best.length>last && saved?.seen?.[i]===true);
+    const available = ()=>Math.min(last,best.length,choices.find((c,i)=>picks[i]===null)?.at ?? last);
+    const branch = ()=>Number(picks.filter(n=>n===1).length>=2);
+    let at = Number.isInteger(saved?.at) && saved.at>=0 && saved.at<=available() ? saved.at : available();
+    const choice = ()=>choices.findIndex(c=>c.at===at);
+    let phase='before', line=0, end=branch(), panel='', chapter=fights[at].c, report=null, playing=false;
+    if(at<best.length){
+      const openChoice=choice()>=0 && picks[choice()]===null;
+      if(['after','choice','reply'].includes(saved?.phase)) phase=saved.phase;
+      if(phase==='choice'||phase==='reply') phase=choice()<0?'after':openChoice?'choice':phase;
+      if(at===last && picks.every(n=>n!==null) && ['ending','credits'].includes(saved?.phase)){
+        end=seen[saved.end] && Number.isInteger(saved.end)?saved.end:branch();
+        phase=saved.phase;
+      }
+    }
+    if(phase===saved?.phase && Number.isInteger(saved.line) && saved.line>=0 && saved.line<lines().length) line=saved.line;
+
+    function save(){
+      try{localStorage.setItem(key,JSON.stringify({level,best,picks,seen,at,phase,line,end}));}
+      catch{api.notify('浏览器无法存档，剧情进度仅在本页有效');}
+    }
+    function lines(){
+      const f=fights[at];
+      switch(phase){
+        case 'choice': return [['',choices[choice()].question]];
+        case 'reply': return choices[choice()].options[picks[choice()]].reply;
+        case 'ending': return endings[end].lines;
+        case 'credits': return [['',`已完成 ${chapters.length} 章、${best.length} 场对决。已读结局 ${seen.filter(Boolean).length} / ${endings.length}。`]];
+        case 'ready': case 'loss': return [['',f.tip]];
+        default: return f[phase];
+      }
+    }
+    function turn(next,i=at,n=0){
+      phase=next; at=i; panel=''; chapter=fights[at].c;
+      line=n<0?lines().length-1:n;
+      if(next==='before') report=null;
+      if(next==='credits')seen[end]=true;
+      save(); render();
+    }
+    function battle(){
+      const f=fights[at];
+      if(playing || at>available())return;
+      playing=true;
+      api.play({hero:f.hero,opponent:f.id,stage:f.stage,level,exchange:Epic.exchanges[at],
+        enemyHp:(f.hp??1)*(level===2?1.08:1),enemyDamage:(f.damage??1)*[.9,1,1.04][level],energyRegen:f.regen??1});
+    }
+    const reward=()=>at<best.length?{gold:25,gem:0}:{gold:(at%3===2?160:80)+20*fights[at].c,gem:at%3===2?3:1};
+    function finish(m){
+      if(!playing)return {gold:0,gem:0};
+      playing=false;
+      const won=m.winner===0, loot=won?reward():{gold:0,gem:0};
+      report={won,draw:m.winner<0,loot};
+      if(won)best[at]=Math.max(best[at]??-1,level);
+      turn(won?'after':'loss');
+      return loot;
+    }
+    function advance(skip=false){
+      if(!skip && line+1<lines().length){turn(phase,at,line+1);return;}
+      switch(phase){
+        case 'before': turn('ready'); break;
+        case 'ready': case 'loss': battle(); break;
+        case 'choice': break;
+        case 'after': case 'reply':
+          if(phase==='after' && choice()>=0){turn('choice');break;}
+          if(at<last)turn('before',at+1);
+          else{end=branch();turn('ending');}
+          break;
+        case 'ending':turn('credits');break;
+        case 'credits':panel='log';render();break;
+      }
+    }
+    function prev(){
+      if(line>0)turn(phase,at,line-1);
+      else if(phase==='ready')turn('before',at,-1);
+      else if(phase==='choice')turn('after',at,-1);
+      else if(phase==='reply')turn('choice');
+      else if(phase==='credits')turn('ending',at,-1);
+    }
+    function escape(){
+      if(panel){panel='';render();}
+      else api.exit();
+    }
+    function click({sea,n},keyboard=false){
+      if(playing)return;
+      const i=Number(n);
+      switch(sea){
+        case 'level':
+          level=i; save();
+          root.querySelectorAll('[data-sea="level"]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.n)===level)));
+          return;
+        case 'chapters':panel=panel?'':'chapters';chapter=fights[at].c;render();break;
+        case 'log':panel=panel==='log'?'chapters':'log';render();break;
+        case 'chapter':chapter=i;render();break;
+        case 'before':case 'after':
+          report=null;turn(sea,i);break;
+        case 'tap':case 'next':advance();break;
+        case 'skip':advance(true);break;
+        case 'prev':prev();break;
+        case 'battle':battle();break;
+        case 'choose':picks[choice()]=i;turn('reply');break;
+        case 'change':picks[Math.floor(i/2)]=i%2;save();render();break;
+        case 'ending':end=i;report=null;turn('ending',last);break;
+      }
+      if(keyboard&&!playing)root.querySelector('[data-sea="choose"],.sea-forward,.sea-menu button:not(:disabled)')?.focus({preventScroll:true});
+    }
+    function keydown(e){
+      if(playing || panel || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey)return;
+      if(!['Space','ArrowRight','ArrowLeft'].includes(e.code))return;
+      if(phase==='choice' && e.code!=='ArrowLeft')return;
+      e.preventDefault();
+      if(!e.repeat)root.querySelector(e.code==='ArrowLeft'?'[data-sea="prev"]':'.sea-forward')?.click();
+    }
+
+    function header(){
+      return `<div class="tale-header sea-head">
+        <h1>${star}${Epic.title}</h1>
+        <button class="sea-switch" data-sea="chapters" aria-expanded="${!!panel}">${icon(panel?'prev':'down')}${panel?'返回剧情':`章节 <b>${pad(best.length)}/${fights.length}</b>`}</button>
+        <button class="sea-switch" data-story="switch" title="旧篇 · 暑假的最后一局">${icon('swap')}旧篇</button>
+        <div class="tale-level" role="group" aria-label="剧情难度">
+          <span>${icon('level')}难度</span>
+          ${XY.levels.map((name,i)=>`<button data-sea="level" data-n="${i}" aria-pressed="${i===level}">${name}</button>`).join('')}
+        </div>
+      </div>`;
+    }
+    function menu(){
+      const log=panel==='log';
+      return `<div class="sea-menu">
+        <div class="sea-tabs"><h2>${book}${log?'抉择与结局':'章节目录'}</h2>
+          <button class="sea-switch" data-sea="log">${log?'选择章节':'抉择与结局'}${icon('next')}</button></div>
+        ${log?journal():`<div class="sea-cards">${chapters.map(({title,stage},c)=>`<button class="map${stage}" data-sea="chapter" data-n="${c}" aria-pressed="${c===chapter}" ${c*3>available()?'disabled':''}>
+          <small>CH. ${pad(c+1)}</small> <strong>${title}</strong>
+          ${c*3>available()?lock:best.length>=(c+1)*3?icon('check'):''}</button>`).join('')}</div>
+        <div class="sea-rows">${chapters[chapter].fights.map((f,j)=>{
+          const i=chapter*3+j, cleared=i<best.length;
+          return `<div><button data-sea="before" data-n="${i}" ${i>available()?'disabled':''}>
+            <b>${pad(i+1)}</b>${api.portrait(XY.byId[f.hero])} <span>${f.title}</span>
+            <small>${cleared?'已通关 · '+XY.levels[best[i]]:i>available()?'未解锁':'待挑战'}</small>${i>available()?lock:icon('next')}
+          </button>${cleared?`<button data-sea="after" data-n="${i}">战后回顾</button>`:''}</div>`;
+        }).join('')}</div>`}
+      </div>`;
+    }
+    function journal(){
+      const done=best.length===fights.length && picks.every(n=>n!==null);
+      return `<div class="sea-log">${choices.map(({at,question,options},i)=>`<div>
+        <p><b>${pad(at+1)}</b>${picks[i]===null?'通关本节后作出选择':question}</p>
+        ${picks[i]===null?lock:options.map(({label},j)=>`<button data-sea="change" data-n="${i*2+j}" aria-pressed="${picks[i]===j}" ${done?'':'disabled'}>${label}</button>`).join('')}
+      </div>`).join('')}</div>
+      <p class="sea-note">${done?'调整以上选择，即可观看另一种结局。':'通关全篇后可改选，已读结局会一直保留。'}</p>
+      <div class="sea-endings">${endings.map(({title},i)=>{
+        const active=done&&i===branch();
+        return `<button class="button" data-sea="ending" data-n="${i}" ${active||seen[i]?'':'disabled'}>
+          ${active?icon('play'):seen[i]?icon('check'):lock}${active&&seen[i]?'当前':active?'当前结局':seen[i]?'回看':'未解锁'}${seen[i]?' · '+title:''}</button>`;
+      }).join('')}</div>`;
+    }
+
+    // Retain screen direction when a third character enters a conversation.
+    function actors(f,script,speaker){
+      const voices=[...new Set(script.map(row=>row[0]).filter(Boolean))].slice(0,2);
+      const pair=voices.length===2?voices:[f.hero,f.id];
+      if(pair[1]===f.hero||pair[0]===f.id)pair.reverse();
+      let side=-1;
+      for(const [id] of script.slice(0,line+1)){
+        if(!id)continue;
+        if(!pair.includes(id))pair[id===f.hero?0:id===f.id?1:side===1?0:1]=id;
+        side=pair.indexOf(id);
+      }
+      return pair.map((id,i)=>{
+        const h=XY.byId[id];
+        return `<div class="sea-cast sea-side${i} ${speaker===id?'speaking':speaker?'listening':''}" style="--theme:${h.tint}">
+          ${painting(h)}<span>${speaker===id?'◆ ':''}${h.name}</span>
+        </div>`;
+      }).join('');
+    }
+    function scene(){
+      const f=fights[at], script=lines(), [speaker,text]=script[line], h=XY.byId[speaker];
+      const name=names[speaker]?names[speaker]+' · '+h.name:h?.name;
+      const finale=phase==='ending'||phase==='credits', ask=phase==='choice', loss=phase==='loss';
+      const aside=loss?'对战提示':phase==='ready'?XY.byId[f.hero].name+' 对阵 '+XY.byId[f.id].name:ask?'你的抉择':phase==='credits'?'全篇通关':'旁白';
+      const heading=finale?`终章 · ${end+1} / ${endings.length}`:`第${numerals[f.c]}章 · ${chapters[f.c].title}`;
+      const status=loss?report?.draw?'平局':'挑战失败':phase==='after'?report?'挑战成功':'战后回顾':phase==='before'?'战前':'';
+      const actions=ask?choices[choice()].options.map(({label},i)=>`<button class="button" data-sea="choose" data-n="${i}">${label}</button>`).join(''):'';
+      return `<div class="sea-play" style="--voice:${h?.tint||'#ffd77a'}">
+        <div class="sea-image map${f.stage} ${finale?'sea-final':''}">
+          ${finale?`<div class="painting seventh-page" style="--hx:${end*100}%;--hy:100%"></div>`:actors(f,script,speaker)}
+          <div class="sea-dust" aria-hidden="true"><i></i><i></i><i></i></div>
+          <div class="sea-caption">
+            <strong>${heading}</strong><h2>${finale?endings[end].title:f.title}</h2>
+            <span>${finale?'THE END':`${status?status+' · ':''}${XY.stages[f.stage]}`}</span>
+          </div>
+        </div>
+        <div class="sea-script" aria-live="polite">
+          <div class="sea-avatar">${h?api.portrait(h):star}</div>
+          <div class="sea-lines">
+            <div><b>${name||aside}</b><i></i>${script.length>1?`<small>${pad(line+1)} / ${pad(script.length)}</small>`:''}</div>
+            <p>${text}</p>
+          </div>
+        </div>
+        ${ask?`<div class="sea-choice">${actions}</div>`:phase==='ready'||loss?'':'<button class="sea-touch" data-sea="tap" aria-label="继续阅读" tabindex="-1"></button>'}
+      </div>${controls()}`;
+    }
+    function controls(){
+      const f=fights[at], won=report?.won, ready=phase==='ready', loss=phase==='loss', ask=phase==='choice';
+      const pre=phase==='before', credits=phase==='credits', isLast=line>=lines().length-1;
+      const first=line===0&&!['choice','ready','reply','credits'].includes(phase);
+      const extra=won&&['after','choice','reply'].includes(phase);
+      const gold=extra?report.loot:reward();
+      const prize=`<span class="tale-loot">${extra?'获得':at<best.length?'重玩':'首胜'}${icon('coin')}<b>${gold.gold}</b>${gold.gem?icon('diamond')+'<b>'+gold.gem+'</b>':''}</span>`;
+      const next=credits?'抉择与结局':!isLast?'继续':pre?'战前准备':phase==='after'&&choice()>=0?'作出选择':
+        phase==='ending'?'终幕':at===last?'进入结局':at%3===2?'下一章':'下一战';
+      const battleBtn=`<button data-sea="battle" title="${XY.byId[f.hero].name} 对阵 ${XY.byId[f.id].name}" class="${pre?'sea-direct':'sea-forward pixel-btn primary'}">${icon('arena')}${pre?'直接开战':loss?'再试一次':'开始挑战'}</button>`;
+      return `<div class="sea-controls">
+        ${loss?`<button data-sea="before" data-n="${at}">${icon('prev')}回到战前</button>`:
+          `<button data-sea="prev" ${first?'disabled':''}>${icon('prev')}${credits?'重温终幕':'上一句'}</button>`}
+        ${!isLast&&!ask?`<button data-sea="skip" title="跳过本段对白">${icon('next')}${icon('next')}跳过</button>`:''}
+        <div class="sea-summary">
+          ${ready||pre||loss?`<span>${XY.byId[f.hero].name} <b>VS</b> ${XY.byId[f.id].name}</span>`:''}
+          ${extra||ready?prize:''}
+        </div>
+        ${pre||loss||ready?battleBtn:''}
+        ${!loss&&!ready&&!ask?`<button class="sea-forward pixel-btn primary" data-sea="next" aria-keyshortcuts="Space ArrowRight" title="空格或 → 继续">${next}${icon('next')}</button>`:''}
+      </div>`;
+    }
+    function render(){
+      root.innerHTML=header()+`<div class="cabinet sea-book">${panel?menu():scene()}
+        <i class="stud tl"></i><i class="stud tr"></i><i class="stud bl"></i><i class="stud br"></i></div>`;
+    }
+    return {show(){playing=false;render();},finish,click,escape,keydown};
+  }
+
   return {init, show, finish, escape};
 })();

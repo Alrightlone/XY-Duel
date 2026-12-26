@@ -273,3 +273,103 @@ body:not(.classic) .team1 .face .portrait{transform:scaleX(-1)}
   .playing.duo #arena .controls .live-count span{display:none}
   .playing.duo #arena .stick b{top:-3%;left:-5%}
 }
+
+/* The Starfall Sea */
+:root{--harbor:url("assets/harbor.webp");--beacon:url("assets/beacon.webp")}
+.map5{background-image:var(--harbor)}
+.map6{background-image:var(--beacon)}
+.stage[data-map="5"]{--land:var(--harbor)}
+.stage[data-map="6"]{--land:var(--beacon)}
+.painting.fifth-page{background-image:url("assets/lamplight.webp")}
+.painting.sixth-page{background-image:url("assets/crown.webp")}
+.painting.seventh-page{background-image:url("assets/reefs.webp")}
+body:not(.classic) .portrait.fleet{background-image:url("assets/fleet.webp");background-size:404% 202%}
+body:not(.classic) .portrait.twins{background-image:url("assets/twins.webp");background-size:202% 101%;background-position:var(--px) center}
+.art.tide-set{background-image:url("assets/tide-skills.webp");background-size:414% 414%}
+.art.sun-set{background-image:url("assets/sun-skills.webp");background-size:414% 414%}
+.art.bolt-set{background-image:url("assets/bolt-skills.webp");background-size:414% 207%}
+.trail{grid-template-columns:repeat(9,minmax(0,1fr))}
+.faces{grid-template-columns:repeat(7,minmax(0,1fr));gap:.76cqw}
+.face{aspect-ratio:1}
+.face:nth-child(22){grid-column:2}
+.face .portrait{border-width:1px}
+body:not(.classic) .face .portrait{background-size:202% 202%;background-position:var(--px) var(--py)}
+body:not(.classic) .face .portrait:is(.recruits,.fleet){background-size:404% 202%}
+body:not(.classic) .face .portrait.twins{background-size:202% 101%;background-position:var(--px) center}
+.badge{min-width:1.47cqw;min-height:1.47cqw;font-size:clamp(8px,.77cqw,12px)}
+.face[aria-pressed=true]{outline-width:2px;box-shadow:0 0 0 2px #040a15,0 0 0 3px var(--secondary),0 0 11px rgba(var(--glow),.55)}
+.selecting .roster{justify-content:center}
+.selecting .controls{gap:.86cqw}
+.selecting .map-preview{max-height:11cqw}
+@media(min-width:961px){
+  .book-panel aside{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .book-panel .hero-pick{flex-direction:column;padding:4px 0;gap:3px;font-size:clamp(12px,1.05vw,16px)}
+  .book-panel .hero-pick .portrait{width:64%;max-width:42px}
+  .classic .book-panel .hero-pick .ascii{font-size:8px}
+  .classic .book-panel .hero-pick small{display:block}
+}
+@media(max-width:960px){
+  .book-panel aside{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .book-panel .hero-pick .portrait{width:min(85%,42px)}
+  .book-panel .hero-pick>span:not(.portrait){font-size:clamp(11px,1.9vw,14px)}
+  .classic .book-panel aside{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:700px) and (min-height:521px),(max-width:540px),(max-width:960px) and (orientation:portrait){
+  .selecting .map-preview{max-height:none}
+  .selecting .controls{gap:2.6cqw 3.5cqw}
+  .badge{min-height:3cqw;min-width:3cqw;width:auto}
+}
+@media(max-width:540px){
+  .faces{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.32cqw}
+  .face:nth-child(22){grid-column:auto}
+  .face:nth-child(25){grid-column:2}
+  .face[aria-pressed=true]{box-shadow:0 0 0 1px #040a15,0 0 0 2px var(--secondary)}
+  .book-panel aside{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .book-panel .hero-pick{font-size:11px;gap:3px}
+  .book-panel .hero-pick .portrait{width:min(80%,35px)}
+  .classic .book-panel aside{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-height:520px) and (min-width:541px) and (orientation:landscape){
+  .faces{grid-template-columns:repeat(7,minmax(0,1fr));gap:.72cqw}
+  .face:nth-child(13){grid-column:auto}
+  .face{aspect-ratio:1.29}
+  .selecting .badge{min-height:12px;min-width:11px;font-size:7px}
+  .selecting .showdown{height:min(26cqw,calc(100svh - 19cqw - 97px))}
+  .selecting .map-preview{max-height:8cqw}
+  .selecting .controls{gap:.65cqw}
+  .selecting .deck{grid-template-columns:minmax(0,1fr) 25% minmax(0,1fr)}
+  .selecting .roster{gap:.7cqw}
+  .selecting .pool-header{min-height:21px}
+}
+
+.entrances{position:absolute;inset:0;pointer-events:none}
+.entrances span{
+  position:absolute;left:26.6%;top:39%;translate:-50% -50%;padding:.42em .76em;
+  width:max-content;max-width:39%;text-align:center;font:clamp(10px,1.65cqw,25px)/1.28 var(--pixel);
+  color:#fff;border:2px solid var(--accent);background:#040c20e8;
+  box-shadow:0 0 0 2px #040a1a,0 4px 0 #020612;animation:say .2s ease-out both
+}
+.entrances span+span{left:73.4%;animation-delay:.27s}
+.entrances span:after{
+  content:'';width:.76em;height:.44em;position:absolute;left:50%;top:100%;translate:-50% 0;
+  background:var(--accent);clip-path:polygon(0 0,100% 0,50% 100%)
+}
+@keyframes say{from{opacity:0;transform:translateY(.44em)}to{opacity:1;transform:none}}
+@media(max-width:700px) and (orientation:portrait){
+  .entrances span{top:49%;font-size:clamp(10px,3.05cqw,18px);border-width:1px;padding:.38em .44em}
+  .entrances span:first-child{left:25%}
+  .entrances span+span{left:75%}
+}
+@media(prefers-reduced-motion:reduce){.entrances span{animation:none}}
+.classic .entrances span{border:1px dashed var(--accent);background:black}
+@media(max-width:540px) and (max-height:735px){
+  .selecting .showdown{aspect-ratio:2.9}
+  .selecting .face{aspect-ratio:1.14}
+  .selecting .deck{padding-block:2.35cqw 3cqw;row-gap:2.5cqw}
+  .selecting .roster{gap:1.65cqw}
+  .selecting .controls{row-gap:1.8cqw}
+  main.wrap:has(.selecting:not([hidden])){padding-top:10px}
+}
+@media(min-width:961px) and (min-height:680px){
+  main.wrap:has(.selecting:not([hidden])){width:min(92vw,1440px,max(880px,calc((100svh - var(--header) - 96px)*1.86)))}
+}

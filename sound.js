@@ -17,6 +17,7 @@ const Sound=(()=>{
   }
   function play(name,skill){
     if(!enabled)return;
+    if(name==='page'){note(720,395,.045,.065,'triangle');return;}
     if(name==='roll'){note(570+skill*34,320,.045,.145,'triangle');return;}
     if(name==='lock-in'){
       note(154,46,.18,.44,'triangle');
@@ -30,7 +31,10 @@ const Sound=(()=>{
       // Short gestures leave room for the impact and guard cues.
       const tone={
         C:[1480,740,'square'],M:[161,47,'sawtooth'],P:[422,1296,'sine'],K:[880,340,'triangle'],
-        B:[214,52,'triangle'],D:[311,87,'sine'],H:[660,990,'triangle'],Z:[196,41,'sawtooth']
+        B:[214,52,'triangle'],D:[311,87,'sine'],H:[660,990,'triangle'],Z:[196,41,'sawtooth'],
+        L:[880,1320,'sine'],N:[294,98,'triangle'],G:[104,39,'sawtooth'],W:[430,1340,'triangle'],
+        E:[554,551,'sine'],J:[760,150,'triangle'],O:[392,1568,'sine'],Q:[1047,1319,'sine'],
+        U:[192,51,'triangle'],I:[1810,95,'sawtooth']
       }[skill.id];
       if(tone){
         const [a,b,wave]=tone,ult=skill.k===3;
@@ -38,6 +42,7 @@ const Sound=(()=>{
         note(reversed?b:a,reversed?a:b,ult?.46:.22,.17,wave);
         note(b*1.5,b,ult?.36:.13,.15,'sine',.09);
         if(ult)note(120,36,.45,.43,'triangle',.12);
+        if(skill.id==='E')for(const h of [1,2.02,2.8])note(277*h,275*h,.9,.19/h,'sine',.03);
         if(!ult)return;
       }
     }
@@ -52,6 +57,32 @@ const Sound=(()=>{
     }
   }
   function stop(){clearInterval(theme);theme=null;}
+  // Two short notes and a long reply, like the knocks at the harbor window.
+  function tide(){
+    if(theme||!enabled||!music||!ctx)return;
+    const chords=[[50,57,65],[46,53,62],[41,48,60],[48,55,64],
+      [43,50,58],[46,53,62],[45,52,61],[50,57,65]];
+    const melody=[[69,72,74],[65,69,72],[60,65,69],[67,64,62],
+      [62,65,70],[72,69,65],[64,67,73],[69,65,62]];
+    const hz=k=>440*2**((k-69)/12);
+    let beat=0;
+    function pulse(){
+      if(ctx.state!=='running')return;
+      const bar=Math.floor(beat/8)%8,j=beat%8,c=chords[bar];
+      if(j===0){
+        for(const n of c)note(hz(n),hz(n)*.997,3.3,.16,'sine');
+        note(hz(c[0]-12),hz(c[0]-12),3,.26,'triangle');
+      }
+      if(j%2===1){const f=hz(c[(j+1)%3]+12);note(f,f,1.5,.09,'sine');}
+      if(j===0||j===1||j===3){
+        const f=hz(melody[bar][j===3?2:j]);
+        note(f,f*.999,j===3?2.45:.72,.21,'triangle');
+        note(f*2.01,f*2,.81,.05,'sine');
+      }
+      beat++;
+    }
+    pulse();theme=setInterval(pulse,365);
+  }
   function start(){
     if(theme||!enabled||!music||!ctx)return;
     const melody=[0,3,7,10,12,10,7,3,5,7,10,12,15,12,10,7,3,7,10,15,17,15,10,7,5,3,0,3,7,3,-2,3];
@@ -61,5 +92,5 @@ const Sound=(()=>{
       note(n,n,.24,.17,'triangle');if(i%4===2)note(n*2,n*2,.21,.04,'square');
     },152);
   }
-  return {unlock,play,start,stop,configure(p){enabled=p.audio;music=p.music;if(!enabled||!music)stop();if(gain)gain.gain.value=enabled?.22:0;}};
+  return {unlock,play,start,stop,tide,configure(p){enabled=p.audio;music=p.music;if(!enabled||!music)stop();if(gain)gain.gain.value=enabled?.22:0;}};
 })();

@@ -38,7 +38,7 @@ const Offline=(()=>{
     $('filmSave').textContent={none:'离线保存宣传片 · 18 MB',saving:'正在保存宣传片…',saved:'宣传片已保存',failed:'宣传片保存失败，点击重试'}[film];
   }
   function panel(){
-    const intro=`<div class="install-title"><i></i><div><b>字符对决</b><small>16 位英雄　5 座擂台　双人同屏</small></div></div>`;
+    const intro=`<div class="install-title"><i></i><div><b>字符对决</b><small>26 位英雄　7 座擂台　双人同屏</small></div></div>`;
     const steps=`<ol class="install-steps">
       <li>用 <strong>Safari</strong> 打开此页，点工具栏的 <strong>共享 ${share}</strong>。也可以从页面菜单里找到它。</li>
       <li>选 <strong>添加到主屏幕</strong>。如果有「作为网页 App 打开」，保持开启，再点「添加」。</li>

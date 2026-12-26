@@ -34,10 +34,10 @@
   const keyboard=i=>p.mode===1?(i?keys.right:keys.left):keys.solo;
   const player=i=>i?(p.mode===1?'2P':p.mode===2?'BOT':'CPU'):'1P';
   function portrait(h){
-    const cols=h.index>=8?4:2, x=h.index%cols/(cols-1)*100, y=Math.floor(h.index/cols)%2*100;
-    return `<span class="portrait${h.index>=8?' recruits':h.index>=4?' new-set':''}" style="--px:${x}%;--py:${y}%"><em>${h.id}</em></span>`;
+    const cols=h.index>=24?2:h.index>=8?4:2, x=h.index%cols/(cols-1)*100, y=Math.floor(h.index/cols)%2*100;
+    return `<span class="portrait${h.index>=24?' twins':h.index>=16?' fleet':h.index>=8?' recruits':h.index>=4?' new-set':''}" style="--px:${x}%;--py:${y}%"><em>${h.id}</em></span>`;
   }
-  const skillArt=(h,k)=>`<span class="art${['',' new-set',' rift-set',' nova-set'][Math.floor(h.index/4)]}" style="--ix:${[.6,33.5,66.4,99.4][k]}%;--iy:${(h.index>=4?[.8,33.5,66.4,99.2]:[.5,32.5,64.4,99.1])[h.index%4]}%"></span>`;
+  const skillArt=(h,k)=>`<span class="art${['',' new-set',' rift-set',' nova-set',' tide-set',' sun-set',' bolt-set'][Math.floor(h.index/4)]}" style="--ix:${[.6,33.5,66.4,99.4][k]}%;--iy:${h.index>=24?(h.index-24)*99.4:(h.index>=4?[.8,33.5,66.4,99.2]:[.5,32.5,64.4,99.1])[h.index%4]}%"></span>`;
   const formButton=()=>`<button data-act="form" class="shape" title="人形 / 字母 · Q" aria-keyshortcuts="Q"><span>人形</span>${icon('swap')}<span>字母</span></button>`;
   function syncForm(){
     const human=!p.classic&&p.form==='human';
@@ -72,6 +72,19 @@
       </div>
     </div>`;
     $('hud').innerHTML=fighterHud(match.f[0],0)+`<div class="clock"><div class="timer" id="timer"></div><div id="round"></div></div>`+fighterHud(match.f[1],1);
+    const stageEl=canvas.parentElement;
+    stageEl.querySelector('.entrances')?.remove();
+    if(match.state!=='idle'&&p.mode!==2&&(match.round===1||p.mode===3)){
+      const [a,b]=match.f.map(f=>f.h.id);
+      const lines=storyBattle?.exchange||[Epic.entrances[a],a===b?'这招，我也会。':Epic.entrances[b]];
+      const row=document.createElement('div');row.className='entrances';
+      for(const [i,line] of lines.entries()){
+        const label=document.createElement('span');
+        label.style.setProperty('--accent',match.f[i].h.tint);label.textContent=line;
+        row.append(label);
+      }
+      stageEl.append(row);
+    }
     updateHUD();
   }
   function updateHUD(){
@@ -150,7 +163,7 @@
     go('arena');
     trial={picks:p.picks,mode:p.mode,level:p.level,stage:p.stage};
     storyBattle=options;
-    p.picks=[p.picks[0],options.opponent];p.mode=0;p.stage=options.stage;p.level=options.level;
+    p.picks=[options.hero||p.picks[0],options.opponent];p.mode=0;p.stage=options.stage;p.level=options.level;
     start();
   }
   function init(start=false){
@@ -186,6 +199,7 @@
     if(!playing()){Sound.unlock();init(true);document.activeElement?.blur();window.scrollTo(0,0);}
   }
   function signal(event,m){
+    if(event==='go')canvas.parentElement.querySelector('.entrances')?.remove();
     if(event==='round'){releaseAll();skills();hud();return;}
     if(event==='end'){finish(m);return;}
     Sound.play(event,m);
@@ -211,6 +225,7 @@
   }
   function go(where,finished=null){
     if(playing()&&where!==page){pause();return;}
+    if(page==='story'&&where!==page)Sound.stop();
     if(page!==where){SelectScreen.cancelAll();page=where;menu='';window.scrollTo(0,0);}
     $('arena').hidden=page!=='arena';$('story').hidden=page!=='story';$('book').hidden=!['heroes','shop'].includes(page);
     for(const nav of $$('nav button')){
@@ -293,7 +308,7 @@
       p.best=Math.max(p.best,m.stats[0].combo);save();
       Sound.play(won?'win':'lose');
       const trail=m.rivals.map((id,i)=>`<div class="${i<count?'passed':i===count?'failed':''}">${portrait(byId[id])}<small>${i<count?'胜':i===count?'止步':id}</small></div>`).join('');
-      open('result',won?'十五连擂主':'擂台战报',`<div class="summary">${m.f[0].h.name} · 通过 ${count} / ${m.rivals.length} 关　最高纪录 ${p.record} 关</div>
+      open('result',won?'二十五连擂主':'擂台战报',`<div class="summary">${m.f[0].h.name} · 通过 ${count} / ${m.rivals.length} 关　最高纪录 ${p.record} 关</div>
         <div class="trail">${trail}</div><div class="reward">本次奖励 <b>${coin('gold',gold)}</b> <b>${coin('gem',gem)}</b></div>
         <div class="dialog-buttons"><button class="button" data-act="leave">返回竞技场</button><button class="pixel-btn primary" data-act="restart" autofocus>再闯一次</button></div>`,{fixed:true});
       return;
@@ -327,7 +342,7 @@
   function showHelp(){
     const controlsTable=[0,...(p.mode===1?[1]:[])].map(i=>`<div class="rowhead">${player(i)} · ${byId[p.picks[i]].name}</div>${shortcuts(i)}
     <div class="keylist">${byId[p.picks[i]].skills.map((s,k)=>`<span><kbd>${keyName(keyboard(i)[k+4])}</kbd> ${s[0]}</span>`).join('')}</div>`).join('');
-    open('help','操作说明',`<p class="draft-guide">开局前，点击两侧头像即可换人，也可用 WASD 选择左侧、方向键选择右侧，按 Enter 开战。</p>`+controlsTable+`<div class="instructions"><p>${p.mode===2?'练习不限时。靶子脱离战斗 2.5 秒后回满生命。你的能量无限，技能冷却缩至四分之一。':p.mode===3?'右边选择首位对手，用同一位英雄依次击败其余十五位。每关一局，恢复生命并切换场景。每局 90 秒，超时比较生命比例，落败或平局即止步。':'三局两胜，每局 90 秒。击倒对手获胜，超时比较剩余生命比例。三局后胜局相同则平局。'}</p>
+    open('help','操作说明',`<p class="draft-guide">开局前，点击两侧头像即可换人，也可用 WASD 选择左侧、方向键选择右侧，按 Enter 开战。</p>`+controlsTable+`<div class="instructions"><p>${p.mode===2?'练习不限时。靶子脱离战斗 2.5 秒后回满生命。你的能量无限，技能冷却缩至四分之一。':p.mode===3?'右边选择首位对手，用同一位英雄依次击败其余二十五位。每关一局，恢复生命并切换场景。每局 90 秒，超时比较生命比例，落败或平局即止步。':'三局两胜，每局 90 秒。击倒对手获胜，超时比较剩余生命比例。三局后胜局相同则平局。'}</p>
     <p>自动面向对手，按住普攻可连发。跳跃能越过剑气，看到地面红圈就离开落点。</p>
     <p>上方是生命条，下方金色条是能量。技能消耗能量，松开格挡可恢复。格挡减伤 75%，耗尽能量会破防。</p>
     <p>点击立绘下方的名字进入图鉴，点击招式图标查看说明。对战中触按图标可直接施放。按 Q 切换人形和字母，按 Esc 暂停或继续。</p><p>手机上左手滑方向盘，向上跳、向下挡，斜上方可以边跑边跳。右手点招式，按住普攻可以连发。</p></div>`);
@@ -335,7 +350,7 @@
   function settings(){
     const toggle=(k,label)=>`<button class="option" data-act="toggle" data-val="${k}" aria-pressed="${p[k]}">${label}<span>${p[k]?'开':'关'}</span></button>`;
     open('settings','游戏设置',`<label class="name-row">玩家昵称 <input id="name" autocomplete="off" maxlength="14" aria-label="玩家昵称"></label>
-      <div class="career">人机战绩　${p.wins} 胜　${p.losses} 负　${p.draws} 平<br>最高连击　${p.best}　 ·　十五连擂台　${p.record}/${roster.length-1}</div>
+      <div class="career">人机战绩　${p.wins} 胜　${p.losses} 负　${p.draws} 平<br>最高连击　${p.best}　 ·　二十五连擂台　${p.record}/${roster.length-1}</div>
       ${toggle('audio','游戏声音')}${toggle('music','战斗音乐')}${toggle('shake','命中震动')}${toggle('classic','经典字符模式')}
       ${Offline.setting()}
       <p class="savehint">${stored?'进度自动保存在当前设备':'当前浏览器无法保存进度'}</p>
@@ -461,6 +476,7 @@
       case 'audio':case 'toggle':{
         const k=act==='audio'?'audio':val;
         p[k]=!p[k];save();Sound.unlock();if(playing()&&!match.paused)Sound.start();
+        if(page==='story'&&$('story').querySelector('.sea-head'))Sound.tide();
         if(act==='toggle'){
           button.querySelector('span').textContent=p[k]?'开':'关';button.setAttribute('aria-pressed',String(p[k]));
           if(k==='classic'){Art.render(c,match,p);if(page==='heroes'||page==='shop')renderBook();}
@@ -509,8 +525,8 @@
     }
     if(page==='story')return;
     if(page!=='arena'){
-      if(p.classic&&/^Digit[1-8]$/.test(e.code)){
-        selected=XY.classicOrder[Number(e.code.slice(5))-1+(e.shiftKey?8:0)];shopItem=p.equip[selected];renderBook();Sound.play('click');e.preventDefault();
+      if(p.classic&&(/^Digit[1-8]$/.test(e.code)||/^Key[A-Z]$/.test(e.code))){
+        selected=e.code.startsWith('Key')?e.code.slice(3):XY.classicOrder[Number(e.code.slice(5))-1+(e.shiftKey?8:0)];shopItem=p.equip[selected];renderBook();Sound.play('click');e.preventDefault();
       }
       return;
     }
@@ -598,7 +614,9 @@
   document.addEventListener('contextmenu',e=>{if(playing()&&e.target.closest('.deck'))e.preventDefault();});
   function away(){if(playing()&&!modal)pause();Sound.stop();}
   window.addEventListener('blur',away);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();last=0;});
+  function resumeStory(){if(page==='story'&&!document.hidden&&$('story').querySelector('.sea-head'))Sound.tide();}
+  window.addEventListener('focus',resumeStory);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)away();else resumeStory();last=0;});
   document.addEventListener('fullscreenchange',()=>{$('full').title=document.fullscreenElement?'退出全屏':'全屏';});
   for(const el of $$('[data-ico]'))el.innerHTML=icon(el.dataset.ico);
   Story.init({root:$('story'),portrait,icon,play:launchStory,exit:()=>go('arena'),notify:notice,hero:()=>byId[p.picks[0]]});
